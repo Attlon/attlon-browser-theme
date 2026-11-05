@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Attlon Workspace & Dynamic Dashboard | Extensión Oficial para Chrome y Edge</title>
-  <meta name="description" content="Transforma tu nueva pestaña en un panel de productividad y seguridad industrial con noticias PCI en vivo, integración con Copilot, widgets inteligentes y 100% de privacidad local.">
-  <link rel="icon" type="image/png" href="assets/icons/icon32.png">
+  <title>Attlon Workspace & Dynamic Dashboard | Extensión Oficial para Chrome, Edge y Safari</title>
+  <meta name="description" content="La nueva pestaña de Attlon: cumpleaños, aniversarios, festividades y bienvenida a nuevos compañeros; noticias y avisos por sede; avisos de AEMET y calculadoras PCI.">
+  <link rel="icon" type="image/svg+xml" href="assets/logo/attlon-simbolo.svg">
+  <link rel="alternate icon" href="favicon.ico">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -14,15 +15,16 @@
   <header class="header">
     <div class="container nav">
       <a href="index.html" class="brand">
-        <img src="assets/logo/attlon-logo-dark.svg" alt="Attlon" class="brand-logo" style="height: 28px; width: auto;" onerror="this.src='assets/icons/icon48.png'">
+        <img src="assets/logo/attlon-logo-negativo.svg" alt="Attlon" class="brand-logo" style="height: 28px; width: auto;">
         <div class="brand-text">
-          <span class="brand-name"><span style="color: #647B96; font-weight: 300; margin: 0 4px;">|</span> Workspace <span class="brand-badge">v1.5.0</span></span>
+          <span class="brand-name"><span style="color: #647B96; font-weight: 300; margin: 0 4px;">|</span> Workspace <span class="brand-badge">v1.14.0</span></span>
         </div>
       </a>
       <ul class="nav-links">
-        <li><a href="#hero" class="nav-link active">Inicio</a></li>
-        <li><a href="#features" class="nav-link">Características</a></li>
-        <li><a href="#widgets" class="nav-link">Widgets</a></li>
+        <li><a href="#celebraciones" class="nav-link">Celebraciones</a></li>
+        <li><a href="#features" class="nav-link">Funciones</a></li>
+        <li><a href="#novedades" class="nav-link">Novedades</a></li>
+        <li><a href="#herramientas" class="nav-link">Herramientas</a></li>
         <li><a href="#install" class="nav-link">Instalación</a></li>
         <li><a href="privacy.html" class="nav-link">Privacidad</a></li>
       </ul>
@@ -40,13 +42,14 @@
     <div class="container">
       <div class="hero-pill">
         <span class="dot"></span>
-        Nueva Versión 1.5.0 · Certificada Manifest V3 para Chrome y Edge
+        Nueva versión 1.14.0 · Manifest V3 para Chrome, Edge y Safari
       </div>
+      <img src="assets/logo/attlon-logo-negativo.svg" alt="Attlon" class="hero-logo">
       <h1 class="hero-title">
-        Tu espacio de trabajo inteligente en cada <span class="gradient-text">Nueva Pestaña</span>
+        La vida de la empresa en cada <span class="gradient-text">nueva pestaña</span>
       </h1>
       <p class="hero-desc">
-        Diseñado para profesionales de la seguridad industrial y la ingeniería. Integra búsqueda rápida con Copilot, noticias de Protección Contra Incendios (PCI) en tiempo real, telemetría ambiental y accesos directos personalizables con <strong>privacidad total</strong>.
+        Celebra con tus compañeros cumpleaños, aniversarios en la empresa y festividades, da la bienvenida a quien se incorpora y entérate de las noticias y avisos de tu sede. Además, avisos de AEMET y una docena de calculadoras de PCI siempre a mano. Todo con <strong>privacidad total</strong>: los datos corporativos solo vienen del SharePoint de tu empresa.
       </p>
 
       <div class="hero-cta">
@@ -65,10 +68,10 @@
       </div>
 
       <div class="hero-meta">
-        <span>✓ 100% Almacenamiento Local</span>
+        <span>✓ Ajustes guardados en tu equipo</span>
         <span>✓ Cero Rastreo de Datos</span>
         <span>✓ Sin Publicidad</span>
-        <span>✓ Código Limpio y Ligero</span>
+        <span>✓ Chrome · Edge · Safari</span>
       </div>
 
       <!-- Preview Window with Real Video Demonstration -->
@@ -99,102 +102,225 @@
     </div>
   </section>
 
+  <!-- Celebraciones Section -->
+  <section id="celebraciones" class="section">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">Celebraciones</span>
+        <h2 class="section-title">Cada momento importante, en el panel de todos</h2>
+        <p class="section-desc">
+          Cumpleaños, aniversarios, nuevos compañeros y festividades aparecen solos en la nueva pestaña de cada persona, según su sede y su departamento.
+        </p>
+      </div>
+
+      <div class="celebrate-grid">
+        <div class="celebrate-card">
+          <div class="celebrate-bubble">🎂</div>
+          <h3>Cumpleaños</h3>
+          <p>Un círculo flotante con la foto de quien cumple años. Al abrirlo, confeti, su tarjeta y «Felicitar por Teams» con el mensaje ya escrito.</p>
+          <span class="celebrate-note">Nunca se muestra el año ni la edad</span>
+        </div>
+        <div class="celebrate-card gold">
+          <div class="celebrate-bubble">🎉</div>
+          <h3>Aniversarios en la empresa</h3>
+          <p>Borde dorado y los años que la persona lleva en Attlon, calculados desde su fecha de incorporación.</p>
+          <span class="celebrate-note">«¡Laura cumple 5 años en Attlon!»</span>
+        </div>
+        <div class="celebrate-card blue">
+          <div class="celebrate-bubble">👋</div>
+          <h3>Nuevos compañeros</h3>
+          <p>Durante su primera semana, cada incorporación aparece con un círculo azul «Nuevo», su presentación y «Saludar por Teams».</p>
+          <span class="celebrate-note">7 días desde su incorporación</span>
+        </div>
+        <div class="celebrate-card festive">
+          <div class="celebrate-bubble">🎆</div>
+          <h3>Festividades</h3>
+          <p>Campañas que visten el panel con su animación, felicitación y enlace: nieve en Navidad, mascletà en Fallas, rosas en Sant Jordi… por sede si hace falta.</p>
+          <span class="celebrate-note">Se pueden apagar las animaciones en Ajustes</span>
+        </div>
+      </div>
+
+      <div class="festive-strip">
+        <span class="festive-label">Festividades incluidas</span>
+        <div class="chips">
+          <span class="chip">🎄 Navidad</span><span class="chip">🥂 Nochevieja</span><span class="chip">🎉 Año nuevo</span><span class="chip">👑 Reyes</span>
+          <span class="chip">🎭 Carnaval</span><span class="chip">🎆 Fallas</span><span class="chip">🕊️ Semana Santa</span><span class="chip">🌹 Sant Jordi</span>
+          <span class="chip">🦺 Día de la Seguridad en el Trabajo</span><span class="chip">🛠️ Día del Trabajo</span><span class="chip">🌺 2 de Mayo</span><span class="chip">🌸 San Isidro</span>
+          <span class="chip">🔥 San Juan</span><span class="chip">☀️ Verano</span><span class="chip">🎗️ Diada</span><span class="chip">🦇 9 d’Octubre</span>
+          <span class="chip">🎊 Hispanidad</span><span class="chip">🎃 Halloween</span><span class="chip">🍂 Todos los Santos</span><span class="chip">📜 Constitución</span>
+          <span class="chip">✨ Inmaculada</span><span class="chip">🎂 Aniversario de Attlon</span><span class="chip">🏆 Logros del equipo</span>
+        </div>
+      </div>
+
+      <div class="privacy-steps">
+        <div><strong>1 · Cada persona decide</strong><span>En el formulario de celebraciones elige si aparece y quién la ve: toda la empresa, solo su sede o solo su departamento.</span></div>
+        <div><strong>2 · Cada uno ve lo suyo</strong><span>Con «Mi sede y departamento» en Ajustes, el panel muestra solo lo que te corresponde.</span></div>
+        <div><strong>3 · Sin molestar</strong><span>La ✕ oculta un círculo hasta mañana; la bienvenida cerrada no vuelve esa semana.</span></div>
+      </div>
+    </div>
+  </section>
+
   <!-- Features Section -->
-  <section id="features" class="section">
+  <section id="features" class="section" style="background: rgba(0, 19, 43, 0.4);">
     <div class="container">
       <div class="section-header">
         <span class="section-tag">Capacidades</span>
-        <h2 class="section-title">Potencia y control en tu flujo de trabajo diario</h2>
+        <h2 class="section-title">Informado y seguro, sin salir de la pestaña</h2>
         <p class="section-desc">
-          Todo lo que necesitas para tu jornada técnica organizado en un diseño moderno con la identidad visual corporativa de Attlon.
+          Noticias, avisos y herramientas de la empresa en un panel con la identidad visual de Attlon.
         </p>
       </div>
 
       <div class="features-grid">
-        <!-- Feature 1 -->
         <div class="card">
-          <div class="card-icon">⚡</div>
-          <h3 class="card-title">Buscador Multi-Motor con Copilot</h3>
+          <div class="card-icon">📣</div>
+          <h3 class="card-title">Cottés Informa</h3>
           <p class="card-desc">
-            Alterna al instante entre el asistente de IA Microsoft Copilot, Google, Bing y DuckDuckGo con atajos rápidos de teclado para acelerar tus investigaciones técnicas.
+            Las noticias del SharePoint corporativo y las publicaciones de LinkedIn de Attlon en una barra, con marca «Nuevo» en las que aún no has leído. Cada persona ve solo lo que SharePoint le permite.
           </p>
           <div class="card-tags">
-            <span class="tag">Microsoft Copilot</span>
-            <span class="tag">Google Search</span>
-            <span class="tag">Atajos de Teclado</span>
+            <span class="tag">SharePoint</span>
+            <span class="tag">LinkedIn</span>
+            <span class="tag">Sin conexión</span>
           </div>
         </div>
 
-        <!-- Feature 2 -->
         <div class="card">
-          <div class="card-icon blue">🔥</div>
-          <h3 class="card-title">Noticias PCI y España en Vivo</h3>
+          <div class="card-icon blue">📌</div>
+          <h3 class="card-title">Avisos por sede y departamento</h3>
           <p class="card-desc">
-            Cintillo informativo en directo con feeds RSS auténticos y actualizados de Protección Contra Incendios, seguridad técnica, El País y 20 Minutos con enlaces directos a las fuentes originales.
+            Comunicados fijados con fechas de inicio y fin, dirigidos a toda la empresa o a una sede o departamento. Solo el administrador puede publicarlos.
           </p>
           <div class="card-tags">
-            <span class="tag">Google News PCI</span>
-            <span class="tag">El País</span>
-            <span class="tag">20 Minutos</span>
+            <span class="tag">Programados</span>
+            <span class="tag">Segmentados</span>
+            <span class="tag">Solo administrador</span>
           </div>
         </div>
 
-        <!-- Feature 3 -->
         <div class="card">
-          <div class="card-icon">🌦️</div>
-          <h3 class="card-title">Meteo & Calidad del Aire (ICA)</h3>
+          <div class="card-icon">⛈️</div>
+          <h3 class="card-title">Avisos oficiales de AEMET</h3>
           <p class="card-desc">
-            Predicción meteorológica por horas y métricas de seguridad ambiental (calidad del aire, partículas PM2.5/PM10 e índice UV) mediante Open-Meteo sin rastreo GPS forzado.
+            Avisos amarillos, naranjas y rojos de tus zonas con descripción, recomendaciones y cuenta atrás. Previsión por horas y a 7 días, radar, satélite y rayos.
           </p>
           <div class="card-tags">
-            <span class="tag">Open-Meteo</span>
-            <span class="tag">Índice ICA</span>
-            <span class="tag">Sin Rastreo</span>
+            <span class="tag">Meteoalarm</span>
+            <span class="tag">Por zonas</span>
+            <span class="tag">Calidad del aire</span>
           </div>
         </div>
 
-        <!-- Feature 4 -->
         <div class="card">
-          <div class="card-icon blue">🧮</div>
-          <h3 class="card-title">Widgets & Calculadora Financiera</h3>
+          <div class="card-icon blue">🔔</div>
+          <h3 class="card-title">Notificaciones</h3>
           <p class="card-desc">
-            Conversor de divisas en tiempo real con cotizaciones de mercado (EUR, USD, GBP, etc.), bloc de notas rápido persistente y calculadora para operaciones de ingeniería.
+            Te avisa de nuevos anuncios, noticias y avisos meteorológicos aunque no tengas la pestaña abierta. Tú eliges qué notificar y desde qué nivel de aviso.
           </p>
           <div class="card-tags">
-            <span class="tag">Conversor Divisas</span>
-            <span class="tag">Bloc de Notas</span>
-            <span class="tag">Calculadora</span>
+            <span class="tag">Segundo plano</span>
+            <span class="tag">Configurables</span>
           </div>
         </div>
 
-        <!-- Feature 5 -->
         <div class="card">
-          <div class="card-icon">⭐</div>
-          <h3 class="card-title">Organizador de Marcadores</h3>
+          <div class="card-icon">🗂️</div>
+          <h3 class="card-title">Secciones de herramientas</h3>
           <p class="card-desc">
-            Acceso directo y organizado a tus marcadores favoritos y páginas corporativas directamente en el panel con búsqueda instantánea y procesamiento puramente en tu equipo.
+            Las herramientas de Ingeniería, Comercial, CAE y demás departamentos, alojadas en SharePoint, se abren con un clic desde el panel. Cada persona puede ocultarlas, renombrarlas o añadir las suyas.
           </p>
           <div class="card-tags">
-            <span class="tag">Lectura Local</span>
-            <span class="tag">Búsqueda Rápida</span>
-            <span class="tag">1-Click</span>
+            <span class="tag">tools.json</span>
+            <span class="tag">Por departamento</span>
           </div>
         </div>
 
-        <!-- Feature 6 -->
         <div class="card">
-          <div class="card-icon blue">🛡️</div>
-          <h3 class="card-title">100% Privado y Seguro</h3>
+          <div class="card-icon blue">⚡</div>
+          <h3 class="card-title">Buscador con Copilot</h3>
           <p class="card-desc">
-            Cumplimiento riguroso de las políticas de privacidad de Google Chrome y Microsoft Edge. Ni vendemos datos ni almacenamos perfiles de usuario.
+            Alterna entre Microsoft Copilot, Google, Bing y DuckDuckGo, con tus marcadores y accesos directos a un clic y modo claro u oscuro.
           </p>
           <div class="card-tags">
-            <span class="tag">Manifest V3</span>
-            <span class="tag">Zero Analytics</span>
-            <span class="tag">localStorage</span>
+            <span class="tag">Copilot</span>
+            <span class="tag">Marcadores</span>
+            <span class="tag">Modo claro</span>
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- Herramientas PCI Section -->
+  <section id="herramientas" class="section">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">Herramientas PCI</span>
+        <h2 class="section-title">Calculadoras técnicas en el dock de widgets</h2>
+        <p class="section-desc">
+          Añade las que uses, muévelas donde quieras y tenlas siempre a mano.
+        </p>
+      </div>
+      <div class="tool-grid">
+        <div class="tool"><span>💧</span><strong>Hidráulica PCI</strong><em>Q = K·√P</em></div>
+        <div class="tool"><span>📉</span><strong>Pérdida de carga</strong><em>Hazen-Williams</em></div>
+        <div class="tool"><span>🚿</span><strong>Velocidad en tubería</strong><em>UNE 23500 · catálogo DN</em></div>
+        <div class="tool"><span>🌧️</span><strong>Diseño de rociadores</strong><em>EN 12845</em></div>
+        <div class="tool"><span>🌡️</span><strong>Bulbo de rociador</strong><em>EN 12259-1</em></div>
+        <div class="tool"><span>⚙️</span><strong>Bomba PCI</strong><em>UNE 23500 · NFPA 20</em></div>
+        <div class="tool"><span>🧯</span><strong>Cobertura PCI</strong><em>RIPCI · CTE</em></div>
+        <div class="tool"><span>🔥</span><strong>Clases de fuego</strong><em>UNE-EN 2</em></div>
+        <div class="tool"><span>📡</span><strong>Detección</strong><em>UNE 23007-14</em></div>
+        <div class="tool"><span>🫧</span><strong>Agente gaseoso</strong><em>ISO 14520</em></div>
+        <div class="tool"><span>🚪</span><strong>Señalización</strong><em>CTE · alumbrado</em></div>
+        <div class="tool"><span>📐</span><strong>Conversor técnico</strong><em>presión, fuerza, momento…</em></div>
+        <div class="tool"><span>💱</span><strong>Divisas en vivo</strong><em>EUR · USD · GBP</em></div>
+        <div class="tool"><span>✅</span><strong>Tareas del día</strong><em>lista rápida</em></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Novedades Section -->
+  <section id="novedades" class="section">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">Novedades</span>
+        <h2 class="section-title">Lo último en Attlon Workspace</h2>
+        <p class="section-desc">
+          La extensión se actualiza sola desde la tienda de tu navegador. Esto es lo que ha llegado en las últimas versiones.
+        </p>
+      </div>
+
+      <ol class="timeline">
+        <li class="timeline-item">
+          <div class="timeline-version">1.14.0 <span>Noviembre 2026</span></div>
+          <ul>
+            <li>El sistema de cumpleaños pasa a ser de celebraciones: aniversarios, festividades y nuevos compañeros.</li>
+            <li>Bienvenida a nuevas incorporaciones durante 7 días, con tarjeta y «Saludar por Teams».</li>
+            <li>Cada persona elige quién ve su felicitación: toda la empresa, solo su sede o solo su departamento.</li>
+            <li>Nuevo logotipo de Attlon en color y negativo, que cambia solo con el modo claro u oscuro.</li>
+            <li>Foto personalizada en la tarjeta o, si no hay, la de Microsoft 365. Disponible también para Safari.</li>
+          </ul>
+        </li>
+        <li class="timeline-item">
+          <div class="timeline-version">1.13 <span>Octubre 2026</span></div>
+          <ul>
+            <li>Círculos de cumpleaños flotantes con foto, confeti y tarjeta; la ✕ los oculta hasta el día siguiente.</li>
+            <li>Aniversarios en la empresa con borde dorado y años cumplidos.</li>
+            <li>Conversor ampliado: fuerza en kN, momento, carga lineal, carga por soporte, energía y velocidad.</li>
+            <li>Panel más rápido gracias a una caché de 10 minutos.</li>
+          </ul>
+        </li>
+        <li class="timeline-item">
+          <div class="timeline-version">1.12.0</div>
+          <ul>
+            <li>Nuevo logo corporativo vectorial.</li>
+            <li>Ajustes → «Mi sede y departamento» para ver lo que te corresponde.</li>
+            <li>Anuncios con horario y dirigidos por sede y departamento.</li>
+            <li>Campañas de festividades con animaciones (Navidad, Fallas, Sant Jordi, San Juan…).</li>
+          </ul>
+        </li>
+      </ol>
     </div>
   </section>
 
@@ -226,9 +352,9 @@
         </div>
         <div class="step-card">
           <div class="step-number">03</div>
-          <h3 class="step-title">Persistencia Instantánea</h3>
+          <h3 class="step-title">Tu sede, tu departamento</h3>
           <p class="step-desc">
-            Tus notas, atajos creados y ajustes de widgets se guardan de forma inmediata en el almacenamiento local de tu navegador para que estén siempre listos.
+            Indica en Ajustes tu sede y tu departamento y el panel te mostrará los anuncios y celebraciones que te corresponden. Tus notas y ajustes se guardan al momento en tu navegador.
           </p>
         </div>
       </div>
@@ -260,7 +386,7 @@
         <span class="section-tag">Despliegue</span>
         <h2 class="section-title">Instalación en tu Navegador</h2>
         <p class="section-desc">
-          Compatible de forma nativa con Google Chrome, Microsoft Edge y navegadores basados en Chromium.
+          Compatible con Google Chrome, Microsoft Edge, Safari y navegadores basados en Chromium.
         </p>
       </div>
 
@@ -316,7 +442,7 @@
             Despliegue Empresarial
           </h3>
           <p class="card-desc">
-            Para administradores de sistemas que distribuyen la extensión vía Directivas de Grupo (GPO / InTune) o instalador offline.
+            Para administradores de sistemas que distribuyen la extensión vía Directivas de Grupo (GPO / Intune) o instalador offline. Versión para Safari disponible para equipos Mac.
           </p>
           <div style="margin-top: 24px;">
             <a href="https://github.com/Attlon/attlon-browser-theme" target="_blank" rel="noopener" class="btn btn-outline" style="width: 100%;">
@@ -336,7 +462,7 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <img src="assets/logo/attlon-logo-dark.svg" alt="Attlon" style="height: 28px; width: auto;" onerror="this.src='assets/icons/icon48.png'">
+          <img src="assets/logo/attlon-logo-negativo.svg" alt="Attlon" style="height: 32px; width: auto;">
           <p>
             Soluciones de ingeniería y seguridad digital para el sector de Protección Contra Incendios y seguridad técnica industrial.
           </p>
@@ -345,8 +471,10 @@
           <h4>Navegación</h4>
           <ul class="footer-links">
             <li><a href="#hero">Inicio</a></li>
+            <li><a href="#celebraciones">Celebraciones</a></li>
             <li><a href="#features">Características</a></li>
-            <li><a href="#widgets">Widgets</a></li>
+            <li><a href="#novedades">Novedades</a></li>
+            <li><a href="#herramientas">Herramientas PCI</a></li>
             <li><a href="#install">Instalación</a></li>
             <li><a href="privacy.html">Política de Privacidad</a></li>
           </ul>

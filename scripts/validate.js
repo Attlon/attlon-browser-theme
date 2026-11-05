@@ -44,6 +44,17 @@ const requiredFiles = [
   'src/newtab/newtab.html',
   'src/newtab/newtab.css',
   'src/newtab/newtab.js',
+  'src/newtab/config.js',
+  'src/newtab/tools-launcher.js',
+  'src/newtab/tool.html',
+  'src/newtab/tool.js',
+  'src/newtab/tool-sandbox.html',
+  'src/newtab/tool-sandbox.js',
+  'src/newtab/pipe-catalog.js',
+  'src/newtab/announcements.js',
+  'src/newtab/alerts-core.js',
+  'src/newtab/alerts.js',
+  'src/newtab/background.js',
   'policies/attlon-managed-bookmarks.reg',
   'build/chrome/manifest.json',
   'build/edge/manifest.json',
@@ -108,6 +119,19 @@ assert(edgeTheme.manifest_version === 3, 'Edge Theme cumple Manifest V3');
 assert(dynamicExt.manifest_version === 3, 'Dynamic Extension cumple Manifest V3');
 assert(Array.isArray(dynamicExt.permissions) && dynamicExt.permissions.includes('bookmarks'), 'Dynamic Extension posee permiso de "bookmarks"');
 assert(dynamicExt.chrome_url_overrides && dynamicExt.chrome_url_overrides.newtab, 'Dynamic Extension define override "newtab"');
+assert(dynamicExt.permissions.includes('storage'), 'Dynamic Extension posee permiso de "storage" (caché de herramientas Cottés)');
+assert(Array.isArray(dynamicExt.host_permissions) && dynamicExt.host_permissions.some(h => h.includes('sharepoint.com')), 'Dynamic Extension tiene host_permissions para SharePoint');
+assert(dynamicExt.sandbox && Array.isArray(dynamicExt.sandbox.pages) && dynamicExt.sandbox.pages.includes('newtab/tool-sandbox.html'), 'Dynamic Extension declara tool-sandbox.html como página sandbox');
+
+// CSP de MV3: sin scripts en línea, manejadores en línea ni scripts remotos en la nueva pestaña
+const newtabHtml = fs.readFileSync(path.join(SRC_DIR, 'newtab', 'newtab.html'), 'utf8');
+assert(!/<script(?![^>]*\bsrc=)[^>]*>/i.test(newtabHtml), 'newtab.html no contiene <script> en línea (CSP MV3)');
+assert(!/\son[a-z]+\s*=\s*["']/i.test(newtabHtml), 'newtab.html no contiene manejadores en línea on* (CSP MV3)');
+assert(!/<script[^>]*\bsrc=["']https?:/i.test(newtabHtml), 'newtab.html no carga scripts remotos (CSP MV3)');
+assert(/<script src="config\.js"><\/script>\s*<script src="tools-launcher\.js"><\/script>/.test(newtabHtml), 'newtab.html carga config.js antes que tools-launcher.js');
+assert(newtabHtml.includes('id="cottesHubs"') && newtabHtml.includes('id="cottesHubSettings"'), 'newtab.html incluye las secciones de herramientas y su bloque de Ajustes');
+const toolsConfig = fs.readFileSync(path.join(SRC_DIR, 'newtab', 'config.js'), 'utf8');
+assert(/const TOOL_HUBS = \[/.test(toolsConfig) && toolsConfig.includes("id: 'ingenieria'"), 'config.js define TOOL_HUBS con la sección de Ingeniería');
 
 // 4. VALIDACION DE ACCESIBILIDAD Y RATIOS DE CONTRASTE WCAG 2.1
 console.log('\n--- 4. ACCESIBILIDAD WCAG 2.1 Y BORDES ERGONOMICOS ---');

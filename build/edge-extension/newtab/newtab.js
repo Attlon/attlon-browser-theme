@@ -26,16 +26,32 @@ document.addEventListener('DOMContentLoaded', () => {
   initQuickTasks();
   initHydraulicCalculator();
   initTechnicalConverter();
+  initBulbClassifier();
+  initFrictionLossCalculator();
+  initPipeVelocityCalculator();
+  initSprinklerDesign();
+  initPumpCalculator();
+  initDetectionCalculator();
+  initGasAgentCalculator();
+  initSignageCalculator();
+  initFireClassGuide();
+  initCopyChips();
+  initWidgetCollapseAndReports();
   initCoverageCalculator();
   initNewsTickerSystem();
   initLocationDetection();
   initWidgetHideAndManageButtons();
   initWidgetClickthroughs();
   initWidgetsDragAndDrop();
+  initDockMasonry();
+  initQuoteOfDay();
+  initWideBarsDragAndDrop();
   initNewsDragAndDrop();
   initVersionAndUpdates();
   initDrawerNavigation();
   initSearchAndCopilot();
+  initSearchSuggestions();
+  initConfigBackup();
   initPageConfiguration();
 });
 
@@ -43,7 +59,20 @@ document.addEventListener('DOMContentLoaded', () => {
 // 1. MARCADORES CORPORATIVOS PREDETERMINADOS (CON PAYFIT)
 // ==========================================================================
 
+// URL absoluta de una herramienta Cottés abierta desde la extensión (ver tool.html)
+function cottesToolUrl(toolId) {
+  const page = `newtab/tool.html?id=${encodeURIComponent(toolId)}`;
+  return typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getURL ? chrome.runtime.getURL(page) : `tool.html?id=${toolId}`;
+}
+
 const DEFAULT_BOOKMARKS = [
+  {
+    id: 'cottes-soportes',
+    title: 'Cálculo sop...',
+    fullName: 'Cottés · Cálculo de soportes',
+    url: cottesToolUrl('soportes'),
+    iconSvg: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#09E36F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3v18"/><path d="M4 7h11"/><path d="M11 7v4"/><path d="M8 11h6"/><circle cx="11" cy="15" r="3.2"/><path d="M15 15h6"/></svg>`
+  },
   {
     id: 'autodesk-forma',
     title: 'Autodesk Fo...',
@@ -744,483 +773,1204 @@ function initQuickTasks() {
 }
 
 // ==========================================================================
-// 8. WIDGET TÉCNICO: CALCULADORA HIDRÁULICA PCI (Q = K · √P)
+// 8. WIDGETS TÉCNICOS PCI: CONSTANTES Y UTILIDADES COMPARTIDAS
+// ==========================================================================
+
+const PSI_PER_BAR = 14.5038;
+const MCA_PER_BAR = 10.1972;
+const GPM_PER_LPM = 0.264172;
+// K métrico (l/min/√bar) = 14,415 × K US (gpm/√psi)
+const K_METRIC_PER_US = 14.415;
+// K nominales de rociador (métrico) con su equivalente US
+const SPRINKLER_K_NOMINAL = [
+  { k: 57, us: '4.0' }, { k: 80, us: '5.6' }, { k: 115, us: '8.0' }, { k: 161, us: '11.2' },
+  { k: 202, us: '14.0' }, { k: 242, us: '16.8' }, { k: 282, us: '19.6' }, { k: 363, us: '25.2' }
+];
+
+// Bulbos de vidrio según EN 12259-1 (color → temperaturas nominales en °C)
+const BULB_GROUPS = [
+  { name: 'Naranja', color: '#F97316', temps: [57] },
+  { name: 'Rojo', color: '#EF4444', temps: [68] },
+  { name: 'Amarillo', color: '#FACC15', temps: [79] },
+  { name: 'Verde', color: '#22C55E', temps: [93, 100] },
+  { name: 'Azul', color: '#3B82F6', temps: [121, 141] },
+  { name: 'Malva', color: '#A855F7', temps: [163, 182] },
+  { name: 'Negro', color: '#1F2937', temps: [204, 227, 260, 286, 343] }
+];
+// Margen mínimo entre temperatura nominal y ambiente máxima (EN 12845)
+const BULB_AMBIENT_MARGIN = 30;
+
+function bulbGroupFor(tempC) {
+  return BULB_GROUPS.find(g => g.temps.includes(tempC)) || null;
+}
+
+// Clase de temperatura NFPA 13 y color de fusible equivalente (EN 12259-1 / NFPA 13)
+function sprinklerTempClass(tempC) {
+  if (tempC <= 77) return { nfpa: 'Ordinaria', link: 'sin color' };
+  if (tempC <= 107) return { nfpa: 'Intermedia', link: 'blanco' };
+  if (tempC <= 149) return { nfpa: 'Alta', link: 'azul' };
+  if (tempC <= 191) return { nfpa: 'Extra alta', link: 'rojo' };
+  if (tempC <= 246) return { nfpa: 'Muy extra alta', link: 'verde' };
+  if (tempC <= 302) return { nfpa: 'Ultra alta', link: 'naranja' };
+  return { nfpa: 'Ultra alta', link: 'negro' };
+}
+
+// Formato español con decimales adaptados a la magnitud del valor
+function formatNum(value, decimals) {
+  if (!isFinite(value)) return '—';
+  if (decimals == null) {
+    const abs = Math.abs(value);
+    decimals = abs >= 1000 ? 0 : abs >= 100 ? 1 : abs >= 1 ? 2 : abs >= 0.01 ? 3 : 5;
+  }
+  return value.toLocaleString('es-ES', { maximumFractionDigits: decimals });
+}
+
+function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// ==========================================================================
+// 8.A WIDGET TÉCNICO: CALCULADORA HIDRÁULICA PCI (Q = K · √P  ·  P = (Q/K)²)
 // ==========================================================================
 
 function initHydraulicCalculator() {
+  const card = document.getElementById('widgetCardHydraulic');
   const presetSelect = document.getElementById('pciPresetSelect');
   const customField = document.getElementById('pciCustomKField');
   const customInput = document.getElementById('pciCustomKInput');
-  const pressInput = document.getElementById('pciPressureInput');
-  const countSelect = document.getElementById('pciCountSelect');
-  const resultLpm = document.getElementById('pciFlowResultLpm');
-  const resultM3h = document.getElementById('pciFlowResultM3h');
+  const customUnit = document.getElementById('pciCustomKUnit');
+  const valueInput = document.getElementById('pciInputValue');
+  const unitSelect = document.getElementById('pciInputUnit');
+  const inputLabel = document.getElementById('pciInputLabel');
+  const countInput = document.getElementById('pciCountInput');
+  const formulaBadge = document.getElementById('pciFormulaBadge');
+  const resultMain = document.getElementById('pciResultMain');
+  const resultUnit = document.getElementById('pciResultUnit');
+  const resultSub = document.getElementById('pciResultSub');
+  const resultDetail = document.getElementById('pciResultDetail');
   const compTag = document.getElementById('pciComplianceTag');
-  const noteEl = document.getElementById('pciHydraulicNote');
+  const autonomySelect = document.getElementById('pciAutonomySelect');
+  const reserveResult = document.getElementById('pciReserveResult');
 
-  if (!presetSelect || !pressInput || !resultLpm) return;
+  if (!card || !presetSelect || !valueInput || !unitSelect || !resultMain) return;
+
+  // En modo "flow" se introduce la presión; en modo "press", el caudal total
+  const INPUT_UNITS = {
+    flow: { label: 'P por ud.:', step: '0.1', value: 3.5, units: { bar: ['bar', 1], psi: ['psi', PSI_PER_BAR] } },
+    press: { label: 'Q total:', step: '10', value: 150, units: { lpm: ['l/min', 1], gpm: ['gpm', GPM_PER_LPM] } }
+  };
+  const CUSTOM_K_FACTOR = { metric: 1, us: 1 / K_METRIC_PER_US };
+
+  let mode = 'flow';
+  let currentUnit = 'bar';
+  let currentCustomUnit = customUnit ? customUnit.value : 'metric';
+  let lastPresetK = parseFloat(presetSelect.value) || 80;
+
+  function setMode(next) {
+    mode = next;
+    const cfg = INPUT_UNITS[mode];
+    card.querySelectorAll('[data-hyd-mode]').forEach((btn) => {
+      const on = btn.dataset.hydMode === mode;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', String(on));
+    });
+    unitSelect.innerHTML = Object.entries(cfg.units).map(([v, [label]]) => `<option value="${v}">${label}</option>`).join('');
+    currentUnit = unitSelect.value;
+    inputLabel.textContent = cfg.label;
+    valueInput.step = cfg.step;
+    valueInput.value = cfg.value;
+    if (formulaBadge) formulaBadge.textContent = mode === 'flow' ? 'Q=K·√P' : 'P=(Q/K)²';
+    calculate();
+  }
+
+  function getMetricK() {
+    if (presetSelect.value !== 'custom') return parseFloat(presetSelect.value);
+    const k = parseFloat(customInput.value);
+    return customUnit.value === 'us' ? k * K_METRIC_PER_US : k;
+  }
+
+  function showInvalid(message) {
+    resultMain.textContent = '—';
+    resultSub.textContent = '';
+    resultDetail.textContent = '';
+    compTag.textContent = message;
+    compTag.classList.add('warn');
+    if (reserveResult) reserveResult.textContent = '—';
+  }
 
   function calculate() {
-    let k = 80;
-    const presetVal = presetSelect.value;
-    if (presetVal === 'custom') {
-      if (customField) customField.style.display = 'flex';
-      k = parseFloat(customInput ? customInput.value : 80) || 80;
+    customField.hidden = presetSelect.value !== 'custom';
+
+    const kMetric = getMetricK();
+    const raw = parseFloat(valueInput.value);
+    const count = Math.max(1, parseInt(countInput.value, 10) || 1);
+    if (!(kMetric > 0)) return showInvalid('Introduce un factor K mayor que 0');
+    if (!(raw > 0)) return showInvalid('Introduce un valor mayor que 0');
+
+    const kUs = kMetric / K_METRIC_PER_US;
+    const factor = INPUT_UNITS[mode].units[unitSelect.value][1];
+    let pBar;
+    let qUnitLpm;
+
+    if (mode === 'flow') {
+      pBar = raw / factor;
+      qUnitLpm = kMetric * Math.sqrt(pBar);
+      const qTotal = qUnitLpm * count;
+      resultMain.textContent = formatNum(qTotal, 1);
+      resultUnit.textContent = 'l/min';
+      resultSub.textContent = `${formatNum(qTotal * 0.06, 2)} m³/h`;
+      resultDetail.textContent = `${formatNum(qTotal * GPM_PER_LPM, 1)} gpm`;
     } else {
-      if (customField) customField.style.display = 'none';
-      k = parseFloat(presetVal) || 80;
+      qUnitLpm = raw / factor / count;
+      pBar = Math.pow(qUnitLpm / kMetric, 2);
+      resultMain.textContent = formatNum(pBar, 2);
+      resultUnit.textContent = 'bar';
+      resultSub.textContent = `${formatNum(pBar * PSI_PER_BAR, 1)} psi`;
+      resultDetail.textContent = `${formatNum(pBar * MCA_PER_BAR, 1)} m.c.a.`;
     }
 
-    let p = parseFloat(pressInput.value);
-    if (isNaN(p) || p <= 0) p = 0.1;
+    if (count > 1) resultDetail.textContent += ` · ${formatNum(qUnitLpm, 1)} l/min/ud`;
+    resultDetail.textContent += ` · K-${formatNum(kMetric, 1)} = K${formatNum(kUs, 1)} US`;
 
-    let count = parseInt(countSelect ? countSelect.value : '1', 10) || 1;
-
-    // Fórmula hidráulica estándar: Q_unit = K * sqrt(P)
-    const qUnitLpm = k * Math.sqrt(p);
-    const qTotalLpm = qUnitLpm * count;
-    const qTotalM3h = (qTotalLpm * 60) / 1000;
-    const reserva60m = qTotalM3h.toFixed(1);
-
-    resultLpm.textContent = qTotalLpm.toFixed(1);
-    if (resultM3h) {
-      if (count > 1) {
-        resultM3h.textContent = `${qTotalM3h.toFixed(2)} m³/h (${count} uds × ${qUnitLpm.toFixed(0)} l/m)`;
-      } else {
-        resultM3h.textContent = `${qTotalM3h.toFixed(2)} m³/h`;
-      }
+    // Presiones mínimas: BIE ≥ 2 bar en punta de lanza (RIPCI); rociador ≥ 0,35 bar (EN 12845)
+    const isBie = presetSelect.selectedOptions[0] && presetSelect.selectedOptions[0].dataset.kind === 'bie';
+    const minP = isBie ? 2 : 0.35;
+    const minLabel = isBie ? 'mín. BIE RIPCI' : 'mín. EN 12845';
+    if (pBar < minP) {
+      compTag.textContent = `⚠ ${formatNum(pBar, 2)} bar < ${formatNum(minP, 2)} bar (${minLabel})`;
+      compTag.classList.add('warn');
+    } else if (pBar > 12) {
+      compTag.textContent = `⚠ ${formatNum(pBar, 1)} bar > 12 bar · revisa PN de componentes`;
+      compTag.classList.add('warn');
+    } else {
+      compTag.textContent = `✓ ${formatNum(pBar, 2)} bar ≥ ${formatNum(minP, 2)} bar (${minLabel})`;
+      compTag.classList.remove('warn');
     }
 
-    if (compTag) {
-      if (presetVal === '42' || presetVal === '85') {
-        if (p < 2.0) {
-          compTag.textContent = `⚠️ P < 2.0 bar (Mín. RIPCI) · Reserva: ${reserva60m} m³`;
-          compTag.classList.add('warn');
-        } else {
-          compTag.textContent = `✓ Conforme RIPCI (≥ 2.0 bar) · Reserva 60m: ${reserva60m} m³`;
-          compTag.classList.remove('warn');
-        }
-      } else {
-        if (p < 0.5) {
-          compTag.textContent = `⚠️ P < 0.5 bar (Mín. UNE-EN 12845) · Reserva: ${reserva60m} m³`;
-          compTag.classList.add('warn');
-        } else {
-          compTag.textContent = `✓ Conforme UNE-EN 12845 · Reserva 60m: ${reserva60m} m³`;
-          compTag.classList.remove('warn');
-        }
-      }
-    }
-    if (noteEl) {
-      noteEl.textContent = `UNE 23500 · Autonomía 60 min (${reserva60m} m³)`;
+    if (reserveResult && autonomySelect) {
+      const minutes = parseInt(autonomySelect.value, 10) || 60;
+      reserveResult.textContent = `${formatNum(qUnitLpm * count * minutes / 1000, 1)} m³`;
     }
   }
 
-  presetSelect.addEventListener('change', calculate);
-  if (customInput) customInput.addEventListener('input', calculate);
-  pressInput.addEventListener('input', calculate);
-  if (countSelect) countSelect.addEventListener('change', calculate);
+  card.querySelectorAll('[data-hyd-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.hydMode !== mode) setMode(btn.dataset.hydMode);
+    });
+  });
 
-  calculate();
+  presetSelect.addEventListener('change', () => {
+    if (presetSelect.value === 'custom') {
+      // Parte del último K elegido para facilitar el ajuste fino
+      customUnit.value = 'metric';
+      currentCustomUnit = 'metric';
+      customInput.value = lastPresetK;
+    } else {
+      lastPresetK = parseFloat(presetSelect.value);
+    }
+    calculate();
+  });
+
+  // Al cambiar de unidad se convierte el valor introducido para no alterar el resultado
+  unitSelect.addEventListener('change', () => {
+    const units = INPUT_UNITS[mode].units;
+    const v = parseFloat(valueInput.value);
+    if (v > 0) valueInput.value = +(v / units[currentUnit][1] * units[unitSelect.value][1]).toFixed(2);
+    currentUnit = unitSelect.value;
+    calculate();
+  });
+
+  customUnit.addEventListener('change', () => {
+    const v = parseFloat(customInput.value);
+    if (v > 0) customInput.value = +(v / CUSTOM_K_FACTOR[currentCustomUnit] * CUSTOM_K_FACTOR[customUnit.value]).toFixed(2);
+    currentCustomUnit = customUnit.value;
+    calculate();
+  });
+
+  [customInput, valueInput, countInput].forEach(el => el.addEventListener('input', calculate));
+  if (autonomySelect) autonomySelect.addEventListener('change', calculate);
+
+  setMode('flow');
 }
 
 // ==========================================================================
 // 9. WIDGET TÉCNICO: CONVERSOR TÉCNICO DE UNIDADES PCI
 // ==========================================================================
 
+// Cada unidad define su conversión a la unidad base de la magnitud
+function linearUnit(label, toBaseFactor) {
+  return { label, toBase: v => v * toBaseFactor, fromBase: v => v / toBaseFactor };
+}
+
+const CONVERTER_MODES = {
+  press: {
+    note: 'Presión · EN 12845 / NFPA 20',
+    initial: [3.5, 'bar'],
+    units: {
+      bar: linearUnit('bar', 1),
+      psi: linearUnit('psi', 1 / PSI_PER_BAR),
+      mca: linearUnit('m.c.a.', 1 / MCA_PER_BAR),
+      kpa: linearUnit('kPa', 0.01),
+      mpa: linearUnit('MPa', 10),
+      kgcm2: linearUnit('kg/cm²', 0.980665),
+      mbar: linearUnit('mbar', 0.001)
+    }
+  },
+  flow: {
+    note: 'Caudal · EN 12845 / NFPA 13',
+    initial: [100, 'lpm'],
+    units: {
+      lpm: linearUnit('l/min', 1),
+      ls: linearUnit('l/s', 60),
+      m3h: linearUnit('m³/h', 1000 / 60),
+      m3min: linearUnit('m³/min', 1000),
+      gpm: linearUnit('gpm (US)', 1 / GPM_PER_LPM)
+    }
+  },
+  kfactor: {
+    note: 'K métrico = 14,415 × K US',
+    initial: [80, 'metric'],
+    units: {
+      metric: linearUnit('l/min/√bar', 1),
+      us: linearUnit('gpm/√psi', K_METRIC_PER_US),
+      lsmca: linearUnit('l/s/√mca', 60 * Math.sqrt(MCA_PER_BAR))
+    },
+    badge(k) {
+      const near = SPRINKLER_K_NOMINAL.find(n => Math.abs(n.k - k) / n.k <= 0.05);
+      return near ? `≈ K-${near.k} · K${near.us} nominal` : 'K no normalizado';
+    }
+  },
+  density: {
+    note: 'Densidad de diseño · EN 12845 / NFPA 13',
+    initial: [5, 'mmmin'],
+    units: {
+      mmmin: linearUnit('mm/min', 1),
+      gpmft2: linearUnit('gpm/ft²', 1 / 0.02454)
+    },
+    badge(mm) {
+      if (mm <= 2.5) return 'Riesgo Ligero (RL · 2,25 mm/min)';
+      if (mm <= 5.5) return 'Riesgo Ordinario (RO · 5 mm/min)';
+      if (mm <= 12.5) return 'Riesgo Extra Proceso (REP)';
+      return 'Riesgo Extra Almacenamiento (REA)';
+    }
+  },
+  temp: {
+    note: 'Temperatura · bulbos EN 12259-1',
+    initial: [68, 'c'],
+    units: {
+      c: { label: '°C', toBase: v => v, fromBase: v => v },
+      f: { label: '°F', toBase: v => (v - 32) / 1.8, fromBase: v => v * 1.8 + 32 },
+      k: { label: 'K', toBase: v => v - 273.15, fromBase: v => v + 273.15 }
+    },
+    badge(c) {
+      const rating = BULB_GROUPS.flatMap(g => g.temps).sort((a, b) => a - b).find(t => t >= Math.round(c));
+      if (rating == null) return 'Por encima de 343 °C';
+      return `Bulbo ${bulbGroupFor(rating).name.toLowerCase()} (${rating} °C)`;
+    }
+  },
+  vol: {
+    note: 'Volumen · reservas UNE 23500',
+    initial: [1000, 'l'],
+    units: {
+      l: linearUnit('L', 1),
+      m3: linearUnit('m³', 1000),
+      gal: linearUnit('gal (US)', 1 / 0.264172),
+      ft3: linearUnit('ft³', 28.3168)
+    },
+    badge(l) {
+      if (l < 50) return 'Espumógeno / agente portátil';
+      if (l <= 500) return 'Aljibe compacto / BIE';
+      if (l <= 12000) return 'Reserva BIE 60 min (12 m³)';
+      if (l <= 60000) return 'Reserva rociadores RL';
+      return 'Reserva mayor UNE 23500 / NFPA';
+    }
+  },
+  mass: {
+    note: 'Masa · agente extintor RIPCI',
+    initial: [6, 'kg'],
+    units: {
+      kg: linearUnit('kg', 1),
+      lb: linearUnit('lb', 1 / 2.20462),
+      oz: linearUnit('oz', 1 / 35.274),
+      g: linearUnit('g', 0.001),
+      t: linearUnit('t', 1000)
+    },
+    badge(kg) {
+      if (Math.abs(kg - 2) < 0.3) return 'Ext. CO2 2 kg (34B)';
+      if (Math.abs(kg - 5) < 0.4) return 'Ext. CO2 5 kg (89B)';
+      if (Math.abs(kg - 6) < 0.4) return 'Ext. polvo ABC 6 kg (21A)';
+      if (Math.abs(kg - 9) < 0.5) return 'Ext. polvo ABC 9 kg (34A)';
+      if (Math.abs(kg - 50) < 2) return 'Carro 50 kg';
+      return null;
+    }
+  },
+  length: {
+    note: 'Longitud · RIPCI / CTE DB-SI',
+    initial: [15, 'm'],
+    units: {
+      m: linearUnit('m', 1),
+      ft: linearUnit('ft', 0.3048),
+      in: linearUnit('in', 0.0254),
+      yd: linearUnit('yd', 0.9144),
+      cm: linearUnit('cm', 0.01),
+      mm: linearUnit('mm', 0.001)
+    },
+    badge(m) {
+      if (m <= 15.01) return '✓ Recorrido máx. a extintor (15 m)';
+      if (m <= 25.01) return '✓ Radio BIE 25 mm (25 m)';
+      if (m <= 50.01) return '✓ Evacuación con salidas alt. (50 m)';
+      return '⚠ Excede radios habituales';
+    }
+  },
+  area: {
+    note: 'Superficie · áreas de operación',
+    initial: [72, 'm2'],
+    units: {
+      m2: linearUnit('m²', 1),
+      ft2: linearUnit('ft²', 0.092903),
+      ha: linearUnit('ha', 10000)
+    }
+  },
+  power: {
+    note: 'Potencia · carga de fuego',
+    initial: [1000, 'kw'],
+    units: {
+      kw: linearUnit('kW', 1),
+      mw: linearUnit('MW', 1000),
+      btuh: linearUnit('BTU/h', 1 / 3412.14),
+      kcalh: linearUnit('kcal/h', 1 / 859.85),
+      hp: linearUnit('CV', 0.7355)
+    }
+  }
+};
+
+// Tubo de acero EN 10255 serie M (DIN 2440); DN200 según EN 10220. [DN, pulgadas, Ø ext, espesor] en mm
+const PIPE_SIZES = [
+  ['DN15', '½"', 21.3, 2.6], ['DN20', '¾"', 26.9, 2.6], ['DN25', '1"', 33.7, 3.2],
+  ['DN32', '1¼"', 42.4, 3.2], ['DN40', '1½"', 48.3, 3.2], ['DN50', '2"', 60.3, 3.6],
+  ['DN65', '2½"', 76.1, 3.6], ['DN80', '3"', 88.9, 4.0], ['DN100', '4"', 114.3, 4.5],
+  ['DN125', '5"', 139.7, 5.0], ['DN150', '6"', 165.1, 5.0], ['DN200', '8"', 219.1, 6.3]
+];
+
 function initTechnicalConverter() {
+  const card = document.getElementById('widgetCardConverter');
   const modeSelect = document.getElementById('pciConvModeSelect');
-  const panelPress = document.getElementById('pciPanelPress');
-  const panelFlow = document.getElementById('pciPanelFlow');
-  const panelMass = document.getElementById('pciPanelMass');
-  const panelVol = document.getElementById('pciPanelVol');
-  const panelTemp = document.getElementById('pciPanelTemp');
-  const panelDensity = document.getElementById('pciPanelDensity');
-  const panelLength = document.getElementById('pciPanelLength');
-  const panelPower = document.getElementById('pciPanelPower');
-  const panelPipe = document.getElementById('pciPanelPipe');
+  const valInput = document.getElementById('pciConvValInput');
+  const unitSelect = document.getElementById('pciConvUnitSelect');
+  const results = document.getElementById('pciConvResults');
   const footerNote = document.getElementById('pciConvFooterNote');
 
-  if (!modeSelect) return;
+  if (!card || !modeSelect || !valInput || !unitSelect || !results) return;
 
-  const panels = {
-    press: { panel: panelPress, note: 'UNE-EN 12845 · DIN 2448' },
-    flow: { panel: panelFlow, note: 'UNE-EN 12845 · NFPA 13/20' },
-    mass: { panel: panelMass, note: 'RIPCI · Dotación de Agente Extintor (kg/lb/oz)' },
-    vol: { panel: panelVol, note: 'UNE 23500 · Reservas de Agua & Espuma' },
-    temp: { panel: panelTemp, note: 'Rociadores UNE-EN 12259-1' },
-    density: { panel: panelDensity, note: 'Diseño Rociadores UNE-EN 12845' },
-    length: { panel: panelLength, note: 'RIPCI & CTE DB-SI Coberturas (m/yd/ft)' },
-    power: { panel: panelPower, note: 'Carga de Fuego Eurocódigos' },
-    pipe: { panel: panelPipe, note: 'UNE-EN 10255 Serie Media' }
-  };
-
-  modeSelect.addEventListener('change', () => {
-    const mode = modeSelect.value;
-    Object.keys(panels).forEach((k) => {
-      const p = panels[k];
-      if (p.panel) p.panel.style.display = k === mode ? 'block' : 'none';
-    });
-    if (footerNote && panels[mode]) {
-      footerNote.textContent = panels[mode].note;
-    }
+  // Último valor y unidad usados en cada magnitud
+  const state = {};
+  Object.entries(CONVERTER_MODES).forEach(([key, cfg]) => {
+    state[key] = { value: cfg.initial[0], unit: cfg.initial[1] };
   });
 
-  // A. Presión (bar, psi, mca, kPa)
-  const pressInput = document.getElementById('pciPressValInput');
-  const pressUnit = document.getElementById('pciPressUnitSelect');
-  const pressResults = document.getElementById('pciPressResults');
+  function setMode(mode) {
+    const cfg = CONVERTER_MODES[mode];
+    unitSelect.innerHTML = Object.entries(cfg.units).map(([v, u]) => `<option value="${v}">${u.label}</option>`).join('');
+    unitSelect.value = state[mode].unit;
+    valInput.value = state[mode].value;
+    if (footerNote) footerNote.textContent = cfg.note;
+    updateConversion();
+  }
 
-  function updatePressure() {
-    if (!pressInput || !pressUnit || !pressResults) return;
-    const val = parseFloat(pressInput.value);
-    if (isNaN(val)) return;
+  function updateConversion() {
+    const mode = modeSelect.value;
+    const cfg = CONVERTER_MODES[mode];
+    if (!cfg) return;
 
-    let bar = val;
-    const u = pressUnit.value;
-    if (u === 'psi') bar = val / 14.5038;
-    else if (u === 'mca') bar = val / 10.1972;
-    else if (u === 'kpa') bar = val / 100;
+    const val = parseFloat(valInput.value);
+    state[mode] = { value: valInput.value, unit: unitSelect.value };
+    if (isNaN(val)) {
+      results.innerHTML = '';
+      return;
+    }
 
-    const psi = (bar * 14.5038).toFixed(1);
-    const mca = (bar * 10.1972).toFixed(1);
-    const kpa = (bar * 100).toFixed(0);
-    const barDisp = bar.toFixed(2);
-
+    const base = cfg.units[unitSelect.value].toBase(val);
     let html = '';
-    if (u !== 'bar') html += `<span class="conv-tag">${barDisp} bar</span>`;
-    if (u !== 'psi') html += `<span class="conv-tag">${psi} psi</span>`;
-    if (u !== 'mca') html += `<span class="conv-tag">${mca} mca</span>`;
-    if (u !== 'kpa') html += `<span class="conv-tag">${kpa} kPa</span>`;
-
-    pressResults.innerHTML = html;
+    Object.entries(cfg.units).forEach(([key, unit]) => {
+      if (key === unitSelect.value) return;
+      const converted = formatNum(unit.fromBase(base));
+      html += copyChip(`${converted} ${unit.label}`, converted);
+    });
+    const badge = cfg.badge && cfg.badge(base);
+    if (badge) html += badgeChip(badge, badge.startsWith('⚠'));
+    results.innerHTML = html;
   }
 
-  if (pressInput && pressUnit) {
-    pressInput.addEventListener('input', updatePressure);
-    pressUnit.addEventListener('change', updatePressure);
-    updatePressure();
+  modeSelect.addEventListener('change', () => setMode(modeSelect.value));
+  valInput.addEventListener('input', updateConversion);
+  unitSelect.addEventListener('change', updateConversion);
+
+  setMode(modeSelect.value);
+}
+
+// ==========================================================================
+// 9.B WIDGET TÉCNICO: CLASIFICACIÓN DE ROCIADORES POR COLOR DE BULBO
+// ==========================================================================
+
+function initBulbClassifier() {
+  const swatches = document.getElementById('bulbSwatches');
+  const tempResult = document.getElementById('bulbTempResult');
+  const tempF = document.getElementById('bulbTempF');
+  const info = document.getElementById('bulbInfo');
+  const ambientInput = document.getElementById('bulbAmbientInput');
+  const ambientTag = document.getElementById('bulbAmbientTag');
+
+  if (!swatches || !tempResult || !info) return;
+
+  const ALL_RATINGS = BULB_GROUPS.flatMap(g => g.temps).sort((a, b) => a - b);
+  let selected = 68;
+
+  BULB_GROUPS.forEach((group) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'bulb-swatch';
+    btn.setAttribute('role', 'radio');
+    btn.dataset.temp = group.temps[0];
+    btn.title = `${group.name} · ${group.temps.join(' / ')} °C`;
+    btn.setAttribute('aria-label', btn.title);
+    btn.style.setProperty('--bulb', group.color);
+    btn.appendChild(document.createElement('span')).className = 'bulb-glass';
+    btn.addEventListener('click', () => select(group.temps[0]));
+    swatches.appendChild(btn);
+  });
+
+  info.addEventListener('click', (e) => {
+    const chipEl = e.target.closest('[data-temp]');
+    if (chipEl) select(parseInt(chipEl.dataset.temp, 10));
+  });
+
+  function select(temp) {
+    selected = temp;
+    render();
   }
 
-  // B. Caudal (l/min, m³/h, GPM)
-  const flowInput = document.getElementById('pciFlowValInput');
-  const flowUnit = document.getElementById('pciFlowUnitSelect');
-  const flowResults = document.getElementById('pciFlowResults');
+  function render() {
+    const group = bulbGroupFor(selected);
+    const cls = sprinklerTempClass(selected);
 
-  function updateFlow() {
-    if (!flowInput || !flowUnit || !flowResults) return;
-    const val = parseFloat(flowInput.value);
-    if (isNaN(val)) return;
+    swatches.querySelectorAll('.bulb-swatch').forEach((btn) => {
+      const on = bulbGroupFor(parseInt(btn.dataset.temp, 10)) === group;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-checked', String(on));
+    });
 
-    let lpm = val;
-    const u = flowUnit.value;
-    if (u === 'm3h') lpm = val / 0.06;
-    else if (u === 'gpm') lpm = val / 0.264172;
+    tempResult.textContent = selected;
+    tempResult.style.color = group.color === '#1F2937' ? 'var(--text)' : group.color;
+    tempF.textContent = `${Math.round(selected * 1.8 + 32)} °F`;
 
-    const m3h = (lpm * 0.06).toFixed(2);
-    const gpm = (lpm * 0.264172).toFixed(1);
-    const lpmDisp = lpm.toFixed(1);
+    // Colores con varias temperaturas nominales: chips para elegir la exacta
+    const tempsHtml = group.temps.length > 1
+      ? `<div class="bulb-temps">${group.temps.map(t =>
+          `<button type="button" class="bulb-temp-chip${t === selected ? ' active' : ''}" data-temp="${t}">${t} °C</button>`).join('')}</div>`
+      : '';
 
-    let html = '';
-    if (u !== 'lpm') html += `<span class="conv-tag">${lpmDisp} l/min</span>`;
-    if (u !== 'm3h') html += `<span class="conv-tag">${m3h} m³/h</span>`;
-    if (u !== 'gpm') html += `<span class="conv-tag">${gpm} GPM</span>`;
+    info.innerHTML = tempsHtml +
+      `<span><strong>${group.name}</strong> · Clase NFPA: <strong>${cls.nfpa}</strong></span>` +
+      `<span>Fusible equivalente: <strong>${cls.link}</strong> · T. amb. máx. <strong>${selected - BULB_AMBIENT_MARGIN} °C</strong></span>`;
 
-    flowResults.innerHTML = html;
+    renderAmbient();
   }
 
-  if (flowInput && flowUnit) {
-    flowInput.addEventListener('input', updateFlow);
-    flowUnit.addEventListener('change', updateFlow);
-    updateFlow();
+  function renderAmbient() {
+    const ambient = parseFloat(ambientInput.value);
+    if (isNaN(ambient)) {
+      ambientTag.textContent = 'Indica la T. ambiente para recomendar bulbo';
+      ambientTag.classList.remove('warn');
+      return;
+    }
+    const required = ambient + BULB_AMBIENT_MARGIN;
+    const recommended = ALL_RATINGS.find(t => t >= required);
+    if (selected >= required) {
+      ambientTag.textContent = `✓ Válido para ${formatNum(ambient, 0)} °C (necesita ≥ ${formatNum(required, 0)} °C)`;
+      ambientTag.classList.remove('warn');
+    } else {
+      ambientTag.textContent = recommended
+        ? `⚠ Insuficiente: usa ≥ ${recommended} °C (${bulbGroupFor(recommended).name.toLowerCase()})`
+        : `⚠ Ningún bulbo normalizado admite ${formatNum(ambient, 0)} °C`;
+      ambientTag.classList.add('warn');
+    }
   }
 
-  // C. Temperatura & Código de Bulbos Sprinkler
-  const tempInput = document.getElementById('pciTempValInput');
-  const tempUnit = document.getElementById('pciTempUnitSelect');
-  const tempResults = document.getElementById('pciTempResults');
+  // Al escribir la T. ambiente se selecciona el bulbo recomendado
+  ambientInput.addEventListener('input', () => {
+    const ambient = parseFloat(ambientInput.value);
+    if (!isNaN(ambient)) {
+      const recommended = ALL_RATINGS.find(t => t >= ambient + BULB_AMBIENT_MARGIN);
+      if (recommended) selected = recommended;
+    }
+    render();
+  });
 
-  function updateTemp() {
-    if (!tempInput || !tempUnit || !tempResults) return;
-    const val = parseFloat(tempInput.value);
-    if (isNaN(val)) return;
+  render();
+}
 
-    let degC = val;
-    const u = tempUnit.value;
-    if (u === 'f') degC = (val - 32) / 1.8;
-    else if (u === 'k') degC = val - 273.15;
+// ==========================================================================
+// 9.C UTILIDADES COMUNES A LOS WIDGETS PCI
+// ==========================================================================
 
-    const degF = (degC * 1.8 + 32).toFixed(1);
-    const kelvin = (degC + 273.15).toFixed(1);
-    const cDisp = degC.toFixed(1);
+// Chip de resultado que se copia al portapapeles con un clic (ver initCopyChips)
+function copyChip(text, copyValue) {
+  return `<button type="button" class="conv-tag" data-copy="${escapeHtml(copyValue)}" title="Copiar ${escapeHtml(text)}">${escapeHtml(text)}</button>`;
+}
 
-    let bulbText = '🔴 Rojo (68°C Estándar)';
-    if (degC <= 60) bulbText = '🟠 Naranja (57°C)';
-    else if (degC <= 74) bulbText = '🔴 Rojo (68°C Estándar)';
-    else if (degC <= 86) bulbText = '🟡 Amarillo (79°C)';
-    else if (degC <= 115) bulbText = '🟢 Verde (93°C)';
-    else if (degC <= 160) bulbText = '🔵 Azul (141°C)';
-    else if (degC <= 220) bulbText = '🟣 Malva (182°C)';
-    else bulbText = '⚫ Negro (≥227°C)';
+function badgeChip(text, warn) {
+  return `<span class="conv-tag conv-highlight${warn ? ' conv-warn' : ''}">${escapeHtml(text)}</span>`;
+}
 
-    let html = '';
-    if (u !== 'c') html += `<span class="conv-tag">${cDisp} °C</span>`;
-    if (u !== 'f') html += `<span class="conv-tag">${degF} °F</span>`;
-    if (u !== 'k') html += `<span class="conv-tag">${kelvin} K</span>`;
-    html += `<span class="conv-tag conv-highlight">${bulbText}</span>`;
+function setTagState(tag, text, warn) {
+  if (!tag) return;
+  tag.textContent = text;
+  tag.classList.toggle('warn', !!warn);
+}
 
-    tempResults.innerHTML = html;
+// Control segmentado (.pci-seg) basado en un atributo data-*: devuelve el valor activo
+function bindSegmented(card, attr, onChange) {
+  const buttons = card.querySelectorAll(`[data-${attr}]`);
+  let value = (card.querySelector(`[data-${attr}].active`) || buttons[0]).getAttribute(`data-${attr}`);
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      value = btn.getAttribute(`data-${attr}`);
+      buttons.forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+      onChange(value);
+    });
+  });
+  return () => value;
+}
+
+function numValue(id) {
+  const el = document.getElementById(id);
+  return el ? parseFloat(el.value) : NaN;
+}
+
+function initCopyChips() {
+  const dock = document.getElementById('compactWidgetsDock');
+  if (!dock) return;
+  dock.addEventListener('click', (e) => {
+    const target = e.target.closest('[data-copy]');
+    if (!target) return;
+    const text = target.dataset.copy;
+    navigator.clipboard.writeText(text)
+      .then(() => showToast(`✓ Copiado: ${text}`))
+      .catch(() => showToast('No se pudo copiar al portapapeles.'));
+  });
+}
+
+// ==========================================================================
+// 9.D WIDGET TÉCNICO: PÉRDIDA DE CARGA HAZEN-WILLIAMS (EN 12845)
+// ==========================================================================
+
+function initFrictionLossCalculator() {
+  const card = document.getElementById('widgetCardFriction');
+  const pipeSelect = document.getElementById('fricPipeSelect');
+  const totalResult = document.getElementById('fricTotalResult');
+  const totalSub = document.getElementById('fricTotalSub');
+  const details = document.getElementById('fricDetails');
+  const velocityTag = document.getElementById('fricVelocityTag');
+  if (!card || !pipeSelect || !totalResult) return;
+
+  pipeSelect.innerHTML = PIPE_SIZES.map(([dn, inches, outer, wall], i) =>
+    `<option value="${i}">${dn} (${inches}) · Ø${formatNum(outer - 2 * wall, 1)}</option>`).join('');
+  pipeSelect.value = '6';
+
+  function calculate() {
+    const q = numValue('fricFlowInput');
+    const length = numValue('fricLengthInput') || 0;
+    const eqLength = numValue('fricEqInput') || 0;
+    const dz = numValue('fricHeightInput') || 0;
+    const c = numValue('fricMaterialSelect');
+    const [, , outer, wall] = PIPE_SIZES[parseInt(pipeSelect.value, 10)];
+    const d = outer - 2 * wall;
+
+    if (!(q > 0) || !(c > 0)) {
+      totalResult.textContent = '—';
+      totalSub.textContent = '';
+      details.innerHTML = '';
+      setTagState(velocityTag, 'Introduce un caudal mayor que 0', true);
+      return;
+    }
+
+    // EN 12845: p (bar/m) = 6,05·10⁵ · Q^1,85 / (C^1,85 · d^4,87), Q en l/min y d en mm
+    const perMeter = 6.05e5 * Math.pow(q, 1.85) / (Math.pow(c, 1.85) * Math.pow(d, 4.87));
+    const friction = perMeter * (length + eqLength);
+    const staticBar = dz * 0.0981;
+    const total = friction + staticBar;
+    const velocity = q / 60000 / (Math.PI * Math.pow(d / 1000, 2) / 4);
+
+    totalResult.textContent = formatNum(total, 3);
+    totalSub.textContent = `${formatNum(total * PSI_PER_BAR, 1)} psi`;
+    details.innerHTML =
+      copyChip(`Fricción ${formatNum(friction, 3)} bar`, formatNum(friction, 3)) +
+      copyChip(`${formatNum(perMeter * 1000, 2)} mbar/m`, formatNum(perMeter * 1000, 2)) +
+      (dz ? copyChip(`Estática ${formatNum(staticBar, 2)} bar`, formatNum(staticBar, 2)) : '') +
+      copyChip(`v ${formatNum(velocity, 2)} m/s`, formatNum(velocity, 2));
+
+    if (velocity > 10) setTagState(velocityTag, '⚠ v > 10 m/s: supera el máximo de EN 12845', true);
+    else if (velocity > 6) setTagState(velocityTag, '⚠ v > 6 m/s: no admisible en válvulas', true);
+    else setTagState(velocityTag, `✓ Velocidad admisible (${formatNum(velocity, 2)} m/s)`, false);
   }
 
-  if (tempInput && tempUnit) {
-    tempInput.addEventListener('input', updateTemp);
-    tempUnit.addEventListener('change', updateTemp);
-    updateTemp();
-  }
+  card.querySelectorAll('input, select').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', calculate));
+  calculate();
+}
 
-  // D. Densidad de Descarga PCI (UNE-EN 12845 / NFPA 13)
-  const densityInput = document.getElementById('pciDensityValInput');
-  const densityUnit = document.getElementById('pciDensityUnitSelect');
-  const densityResults = document.getElementById('pciDensityResults');
+// ==========================================================================
+// 9.D WIDGET TÉCNICO: VELOCIDAD DEL AGUA EN TUBERÍA (UNE 23500 · pipe-catalog.js)
+// Catálogo por norma, DN y schedule; Ø interior manual; o búsqueda del menor DN
+// cuya velocidad no supere un máximo.
+// ==========================================================================
 
-  function updateDensity() {
-    if (!densityInput || !densityUnit || !densityResults) return;
-    const val = parseFloat(densityInput.value);
-    if (isNaN(val)) return;
+const FLOW_TO_LPM = { lmin: 1, ls: 60, m3h: 1000 / 60 };
 
-    let mmmin = val;
-    const u = densityUnit.value;
-    if (u === 'gpmft2') mmmin = val / 0.02454;
+// Límites de velocidad de UNE 23500 (m/s)
+function pipeVelocityStatus(v) {
+  if (v <= 1.5) return { text: '✓ Válida incluso en aspiración de bomba no en carga (≤ 1,5 m/s)', warn: false };
+  if (v <= 1.8) return { text: '✓ Válida en aspiración de bomba en carga (≤ 1,8 m/s)', warn: false };
+  if (v <= 6) return { text: '✓ Válida en tubería y válvulas (≤ 6 m/s); no en aspiración', warn: false };
+  if (v <= 10) return { text: '⚠ Solo tubería (≤ 10 m/s): supera 6 m/s en válvulas', warn: true };
+  return { text: '⚠ Supera 10 m/s, máximo en tubería: aumenta el diámetro', warn: true };
+}
 
-    const gpmft2 = (mmmin * 0.02454).toFixed(3);
-    const mmDisp = mmmin.toFixed(2);
+function initPipeVelocityCalculator() {
+  const card = document.getElementById('widgetCardPipeVelocity');
+  const normSelect = document.getElementById('pvNormSelect');
+  const entrySelect = document.getElementById('pvEntrySelect');
+  const result = document.getElementById('pvVelocityResult');
+  const sub = document.getElementById('pvVelocitySub');
+  const details = document.getElementById('pvDetails');
+  const statusTag = document.getElementById('pvStatusTag');
+  const manualField = document.getElementById('pvManualField');
+  const maxField = document.getElementById('pvMaxField');
+  if (!card || !normSelect || typeof PIPE_CATALOG === 'undefined') return;
 
-    let classification = 'Riesgo Ordinario (RO)';
-    if (mmmin <= 2.5) classification = 'Riesgo Ligero (RL - 2.25 mm/min)';
-    else if (mmmin <= 5.5) classification = 'Riesgo Ordinario (RO - 5 mm/min)';
-    else if (mmmin <= 12.5) classification = 'Riesgo Extra Proceso (REP)';
-    else classification = 'Riesgo Extra Almacenamiento (REA)';
+  normSelect.innerHTML = Object.entries(PIPE_CATALOG)
+    .map(([key, norm]) => `<option value="${key}">${escapeHtml(norm.name)}</option>`).join('');
+  normSelect.value = 'une10255m';
 
-    let html = '';
-    if (u !== 'mmmin') html += `<span class="conv-tag">${mmDisp} mm/min</span>`;
-    if (u !== 'gpmft2') html += `<span class="conv-tag">${gpmft2} gpm/ft²</span>`;
-    html += `<span class="conv-tag conv-highlight">${classification}</span>`;
-
-    densityResults.innerHTML = html;
-  }
-
-  if (densityInput && densityUnit) {
-    densityInput.addEventListener('input', updateDensity);
-    densityUnit.addEventListener('change', updateDensity);
-    updateDensity();
-  }
-
-  // C. Masa / Peso (kg, lb, oz, t, g) - Extintores y Cargas PCI
-  const massInput = document.getElementById('pciMassValInput');
-  const massUnit = document.getElementById('pciMassUnitSelect');
-  const massResults = document.getElementById('pciMassResults');
-
-  function updateMass() {
-    if (!massInput || !massUnit || !massResults) return;
-    const val = parseFloat(massInput.value);
-    if (isNaN(val)) return;
-
-    let kg = val;
-    const u = massUnit.value;
-    if (u === 'lb') kg = val / 2.20462;
-    else if (u === 'oz') kg = val / 35.274;
-    else if (u === 't') kg = val * 1000;
-    else if (u === 'g') kg = val / 1000;
-
-    const lb = (kg * 2.20462).toFixed(2);
-    const oz = (kg * 35.274).toFixed(1);
-    const g = Math.round(kg * 1000).toLocaleString('es-ES');
-    const t = (kg / 1000).toFixed(3);
-    const kgDisp = kg.toFixed(2);
-
-    let badge = 'Carga técnica';
-    if (Math.abs(kg - 2) < 0.3) badge = '🧯 Ext. CO2 2kg (34B)';
-    else if (Math.abs(kg - 5) < 0.4) badge = '🧯 Ext. CO2 5kg (89B Eléctrico)';
-    else if (Math.abs(kg - 6) < 0.4) badge = '🧯 Ext. Polvo ABC 6kg (21A)';
-    else if (Math.abs(kg - 9) < 0.5) badge = '🧯 Ext. Polvo ABC 9kg (34A)';
-    else if (Math.abs(kg - 50) < 2) badge = '🧯 Carro Móvil 50kg (Almacén)';
-    else if (kg < 1) badge = 'Micromasa PCI';
-    else if (kg >= 1000) badge = 'Carga Pesada / Agente Granel';
-
-    let html = '';
-    if (u !== 'kg') html += `<span class="conv-tag">${kgDisp} kg</span>`;
-    if (u !== 'lb') html += `<span class="conv-tag">${lb} lb</span>`;
-    if (u !== 'oz') html += `<span class="conv-tag">${oz} oz</span>`;
-    if (u !== 'g' && kg < 50) html += `<span class="conv-tag">${g} g</span>`;
-    if (u !== 't' && kg >= 100) html += `<span class="conv-tag">${t} t</span>`;
-    html += `<span class="conv-tag conv-highlight" id="pciMassBadge">${badge}</span>`;
-
-    massResults.innerHTML = html;
-  }
-
-  if (massInput && massUnit) {
-    massInput.addEventListener('input', updateMass);
-    massUnit.addEventListener('change', updateMass);
-    updateMass();
-  }
-
-  // D. Longitud / Distancias de Seguridad PCI (m, yd, ft, in, cm, mm)
-  const lengthInput = document.getElementById('pciLengthValInput');
-  const lengthUnit = document.getElementById('pciLengthUnitSelect');
-  const lengthResults = document.getElementById('pciLengthResults');
-
-  function updateLength() {
-    if (!lengthInput || !lengthUnit || !lengthResults) return;
-    const val = parseFloat(lengthInput.value);
-    if (isNaN(val)) return;
-
-    let meters = val;
-    const u = lengthUnit.value;
-    if (u === 'yd') meters = val * 0.9144;
-    else if (u === 'ft') meters = val * 0.3048;
-    else if (u === 'in') meters = val * 0.0254;
-    else if (u === 'cm') meters = val / 100;
-    else if (u === 'mm') meters = val / 1000;
-
-    const yd = (meters * 1.09361).toFixed(2);
-    const ft = (meters * 3.28084).toFixed(1);
-    const inches = (meters * 39.3701).toFixed(1);
-    const cm = (meters * 100).toFixed(1);
-    const mm = (meters * 1000).toFixed(0);
-    const mDisp = meters.toFixed(2);
-
-    let note = 'Radio de acción';
-    if (meters <= 15.01) note = '✓ Máx. Extintor RIPCI (15m)';
-    else if (meters <= 25.01) note = '✓ Cobertura BIE 25mm (25m)';
-    else if (meters <= 50.01) note = '✓ Evacuación Salidas Alt. (50m)';
-    else note = '⚠ Excede radio simple';
-
-    let html = '';
-    if (u !== 'm') html += `<span class="conv-tag">${mDisp} m</span>`;
-    if (u !== 'yd') html += `<span class="conv-tag">${yd} yd</span>`;
-    if (u !== 'ft') html += `<span class="conv-tag">${ft} ft</span>`;
-    if (u !== 'in') html += `<span class="conv-tag">${inches} in</span>`;
-    if (u !== 'cm' && meters < 10) html += `<span class="conv-tag">${cm} cm</span>`;
-    if (u !== 'mm' && meters < 2) html += `<span class="conv-tag">${mm} mm</span>`;
-    html += `<span class="conv-tag conv-highlight">${note}</span>`;
-
-    lengthResults.innerHTML = html;
-  }
-
-  if (lengthInput && lengthUnit) {
-    lengthInput.addEventListener('input', updateLength);
-    lengthUnit.addEventListener('change', updateLength);
-    updateLength();
-  }
-
-  // E. Volumen / Depósito PCI (L, m³, gal, ft³)
-  const volInput = document.getElementById('pciVolValInput');
-  const volUnit = document.getElementById('pciVolUnitSelect');
-  const volResults = document.getElementById('pciVolResults');
-
-  function updateVol() {
-    if (!volInput || !volUnit || !volResults) return;
-    const val = parseFloat(volInput.value);
-    if (isNaN(val)) return;
-
-    let liters = val;
-    const u = volUnit.value;
-    if (u === 'm3') liters = val * 1000;
-    else if (u === 'gal') liters = val / 0.264172;
-    else if (u === 'ft3') liters = val / 0.0353147;
-
-    const m3 = (liters / 1000).toFixed(2);
-    const gal = (liters * 0.264172).toFixed(1);
-    const ft3 = (liters * 0.0353147).toFixed(1);
-    const lDisp = Math.round(liters).toLocaleString('es-ES');
-
-    let badge = 'Depósito';
-    if (liters < 50) badge = 'Espumógeno / Agente Portátil';
-    else if (liters <= 500) badge = 'Aljibe Compacto / BIEs';
-    else if (liters <= 12000) badge = 'Reserva BIE 60 min (12 m³)';
-    else if (liters <= 60000) badge = 'Reserva Rociadores Riesgo Ligero';
-    else badge = 'Reserva Mayor UNE 23500 / NFPA';
-
-    let html = '';
-    if (u !== 'l') html += `<span class="conv-tag">${lDisp} L</span>`;
-    if (u !== 'm3') html += `<span class="conv-tag">${m3} m³</span>`;
-    if (u !== 'gal') html += `<span class="conv-tag">${gal} gal</span>`;
-    if (u !== 'ft3') html += `<span class="conv-tag">${ft3} ft³</span>`;
-    html += `<span class="conv-tag conv-highlight" id="pciVolBadge">${badge}</span>`;
-
-    volResults.innerHTML = html;
-  }
-
-  if (volInput && volUnit) {
-    volInput.addEventListener('input', updateVol);
-    volUnit.addEventListener('change', updateVol);
-    updateVol();
-  }
-
-  // F. Potencia Calorífica / Carga de Fuego
-  const powerInput = document.getElementById('pciPowerValInput');
-  const powerUnit = document.getElementById('pciPowerUnitSelect');
-  const powerResults = document.getElementById('pciPowerResults');
-
-  function updatePower() {
-    if (!powerInput || !powerUnit || !powerResults) return;
-    const val = parseFloat(powerInput.value);
-    if (isNaN(val)) return;
-
-    let kw = val;
-    const u = powerUnit.value;
-    if (u === 'mw') kw = val * 1000;
-    else if (u === 'btuh') kw = val / 3412.14;
-    else if (u === 'kcalh') kw = val / 859.85;
-
-    const mw = (kw / 1000).toFixed(2);
-    const btuh = Math.round(kw * 3412.14);
-    const kcalh = Math.round(kw * 859.85);
-    const kwDisp = kw.toFixed(1);
-
-    const btuStr = btuh > 1000000 ? (btuh / 1000000).toFixed(2) + 'M BTU/h' : (btuh / 1000).toFixed(0) + 'k BTU/h';
-    const kcalStr = kcalh > 1000000 ? (kcalh / 1000000).toFixed(2) + 'M kcal/h' : (kcalh / 1000).toFixed(0) + 'k kcal/h';
-
-    let html = '';
-    if (u !== 'kw') html += `<span class="conv-tag">${kwDisp} kW</span>`;
-    if (u !== 'mw') html += `<span class="conv-tag">${mw} MW</span>`;
-    if (u !== 'btuh') html += `<span class="conv-tag">${btuStr}</span>`;
-    if (u !== 'kcalh') html += `<span class="conv-tag">${kcalStr}</span>`;
-
-    powerResults.innerHTML = html;
-  }
-
-  if (powerInput && powerUnit) {
-    powerInput.addEventListener('input', updatePower);
-    powerUnit.addEventListener('change', updatePower);
-    updatePower();
-  }
-
-  // G. Tuberías (UNE-EN 10255)
-  const pipeSelect = document.getElementById('pciPipeSelect');
-  const pipeDetails = document.getElementById('pciPipeDetails');
-
-  const pipeData = {
-    '1': { ext: '33.7 mm', int: '27.3 mm', dn: 'DN25' },
-    '1.25': { ext: '42.4 mm', int: '36.0 mm', dn: 'DN32' },
-    '1.5': { ext: '48.3 mm', int: '41.9 mm', dn: 'DN40' },
-    '2': { ext: '60.3 mm', int: '52.5 mm', dn: 'DN50' },
-    '2.5': { ext: '76.1 mm', int: '68.7 mm', dn: 'DN65' },
-    '3': { ext: '88.9 mm', int: '80.9 mm', dn: 'DN80' },
-    '4': { ext: '114.3 mm', int: '105.3 mm', dn: 'DN100' },
-    '6': { ext: '168.3 mm', int: '159.3 mm', dn: 'DN150' },
-    '8': { ext: '219.1 mm', int: '206.5 mm', dn: 'DN200' }
+  let currentDn = 80;
+  const fillEntries = () => {
+    const norm = PIPE_CATALOG[normSelect.value];
+    normSelect.title = norm.description;
+    entrySelect.innerHTML = norm.entries.map(([dn, nps, , , id, schedule, source], i) =>
+      `<option value="${i}">DN ${dn} (${escapeHtml(nps)})${schedule ? ' · ' + escapeHtml(schedule) : ''} · Ø${formatNum(id, 1)}${source !== 'EFP' ? ' ⚠' : ''}</option>`).join('');
+    // Mantiene el DN al cambiar de norma si existe; si no, el primero
+    const keep = norm.entries.findIndex(e => e[0] === currentDn);
+    entrySelect.value = String(keep >= 0 ? keep : 0);
   };
 
-  function updatePipe() {
-    if (!pipeSelect || !pipeDetails) return;
-    const d = pipeData[pipeSelect.value] || pipeData['2'];
-    pipeDetails.innerHTML = `<span>Ext: <strong>${d.ext}</strong></span><span>•</span><span>Paso: <strong>${d.int}</strong></span>`;
+  let mode = 'catalog';
+  bindSegmented(card, 'pv-mode', (value) => {
+    mode = value;
+    entrySelect.hidden = mode !== 'catalog';
+    manualField.hidden = mode !== 'manual';
+    maxField.hidden = mode !== 'search';
+    normSelect.hidden = mode === 'manual';
+    calculate();
+  });
+
+  const velocity = (lpm, d) => 4000 * lpm / (60 * Math.PI * d * d); // = 21,22·Q/d²
+
+  function show(v, d, entry) {
+    result.textContent = formatNum(v, 2);
+    sub.textContent = `Ø int. ${formatNum(d, 1)} mm`;
+    let html = copyChip(`${formatNum(v * 60, 1)} m/min`, formatNum(v * 60, 1)) +
+      copyChip(`${formatNum(v * 3.28084, 2)} ft/s`, formatNum(v * 3.28084, 2));
+    if (entry) {
+      const [dn, nps, od, t, , schedule, source] = entry;
+      html += copyChip(`DN ${dn} (${nps})${schedule ? ' · ' + schedule : ''}`, `DN ${dn}`) +
+        copyChip(`Øext ${formatNum(od, 1)} × ${formatNum(t, 2)} mm`, formatNum(od, 1));
+      if (source !== 'EFP') html += badgeChip(`⚠ ${source}`, true);
+    }
+    details.innerHTML = html;
   }
 
-  if (pipeSelect) {
-    pipeSelect.addEventListener('change', updatePipe);
-    updatePipe();
+  function calculate() {
+    const lpm = numValue('pvFlowInput') * FLOW_TO_LPM[document.getElementById('pvFlowUnit').value];
+    const norm = PIPE_CATALOG[normSelect.value];
+
+    if (!(lpm > 0)) {
+      result.textContent = '—';
+      sub.textContent = '';
+      details.innerHTML = '';
+      setTagState(statusTag, 'Introduce un caudal mayor que 0', true);
+      return;
+    }
+
+    if (mode === 'manual') {
+      const d = numValue('pvManualInput');
+      if (!(d > 0)) {
+        result.textContent = '—';
+        setTagState(statusTag, 'Introduce un diámetro interior válido', true);
+        return;
+      }
+      const v = velocity(lpm, d);
+      show(v, d, null);
+      const st = pipeVelocityStatus(v);
+      setTagState(statusTag, st.text, st.warn);
+      return;
+    }
+
+    if (mode === 'search') {
+      const vMax = numValue('pvMaxInput');
+      if (!(vMax > 0)) {
+        result.textContent = '—';
+        setTagState(statusTag, 'Introduce una velocidad máxima válida', true);
+        return;
+      }
+      // El menor diámetro interior cuya velocidad no supere v máx.
+      const sorted = norm.entries.slice().sort((a, b) => a[4] - b[4]);
+      const chosen = sorted.find(e => velocity(lpm, e[4]) <= vMax);
+      const entry = chosen || sorted[sorted.length - 1];
+      const v = velocity(lpm, entry[4]);
+      show(v, entry[4], entry);
+      if (chosen) setTagState(statusTag, `✓ DN ${entry[0]} es el menor que cumple v ≤ ${formatNum(vMax, 1)} m/s`, false);
+      else setTagState(statusTag, `⚠ Ningún DN de la norma cumple v ≤ ${formatNum(vMax, 1)} m/s (mayor: DN ${entry[0]})`, true);
+      return;
+    }
+
+    const entry = norm.entries[parseInt(entrySelect.value, 10)] || norm.entries[0];
+    const v = velocity(lpm, entry[4]);
+    show(v, entry[4], entry);
+    const st = pipeVelocityStatus(v);
+    setTagState(statusTag, st.text, st.warn);
   }
+
+  fillEntries();
+  normSelect.addEventListener('change', () => { fillEntries(); calculate(); });
+  entrySelect.addEventListener('change', () => {
+    const entry = PIPE_CATALOG[normSelect.value].entries[parseInt(entrySelect.value, 10)];
+    if (entry) currentDn = entry[0];
+  });
+  card.querySelectorAll('input, select').forEach((el) => {
+    if (el !== normSelect) el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', calculate);
+  });
+  calculate();
+}
+
+// ==========================================================================
+// 9.E WIDGET TÉCNICO: DISEÑO DE ROCIADORES POR CLASE DE RIESGO (EN 12845)
+// ==========================================================================
+
+// density mm/min · área de operación m² (mojado / seco; null = no admitido) ·
+// área máx. por rociador m² · separación máx. m · presión mín. bar · K habitual · autonomía min
+const SPRINKLER_HAZARDS = {
+  LH: { name: 'RL', density: 2.25, wet: 84, dry: null, dryAlt: 'RO1', maxArea: 21, spacing: 4.6, minP: 0.7, k: 57, minutes: 30 },
+  OH1: { name: 'RO1', density: 5, wet: 72, dry: 90, maxArea: 12, spacing: 4.0, minP: 0.35, k: 80, minutes: 60 },
+  OH2: { name: 'RO2', density: 5, wet: 144, dry: 180, maxArea: 12, spacing: 4.0, minP: 0.35, k: 80, minutes: 60 },
+  OH3: { name: 'RO3', density: 5, wet: 216, dry: 270, maxArea: 12, spacing: 4.0, minP: 0.35, k: 80, minutes: 60 },
+  OH4: { name: 'RO4', density: 5, wet: 360, dry: null, dryAlt: 'REP1', maxArea: 12, spacing: 4.0, minP: 0.35, k: 80, minutes: 60 },
+  HHP1: { name: 'REP1', density: 7.5, wet: 260, dry: 325, maxArea: 9, spacing: 3.7, minP: 0.5, k: 80, minutes: 90 },
+  HHP2: { name: 'REP2', density: 10, wet: 260, dry: 325, maxArea: 9, spacing: 3.7, minP: 0.5, k: 115, minutes: 90 },
+  HHP3: { name: 'REP3', density: 12.5, wet: 260, dry: 325, maxArea: 9, spacing: 3.7, minP: 0.5, k: 115, minutes: 90 }
+};
+
+function initSprinklerDesign() {
+  const card = document.getElementById('widgetCardSprinklerDesign');
+  const hazardSelect = document.getElementById('sprHazardSelect');
+  const kSelect = document.getElementById('sprKSelect');
+  const flowResult = document.getElementById('sprFlowResult');
+  const pressureResult = document.getElementById('sprPressureResult');
+  const details = document.getElementById('sprDetails');
+  const reserveTag = document.getElementById('sprReserveTag');
+  if (!card || !hazardSelect || !kSelect || !flowResult) return;
+
+  const getSystem = bindSegmented(card, 'spr-system', calculate);
+
+  function calculate() {
+    const hz = SPRINKLER_HAZARDS[hazardSelect.value];
+    const dry = getSystem() === 'dry';
+    const area = dry ? hz.dry : hz.wet;
+    const k = parseFloat(kSelect.value);
+
+    if (area == null) {
+      flowResult.textContent = '—';
+      pressureResult.textContent = '';
+      details.innerHTML = '';
+      setTagState(reserveTag, `⚠ Sistema seco no admitido en ${hz.name}: diseña como ${SPRINKLER_HAZARDS[hz.dryAlt].name}`, true);
+      return;
+    }
+
+    // Rociador más desfavorable cubriendo el área máxima: caudal por densidad o por presión mínima
+    const sprinklers = Math.ceil(area / hz.maxArea);
+    const qByDensity = hz.density * hz.maxArea;
+    const qPerSprinkler = Math.max(qByDensity, k * Math.sqrt(hz.minP));
+    const pressure = Math.pow(qPerSprinkler / k, 2);
+    const qTotal = qPerSprinkler * sprinklers;
+    const reserve = qTotal * hz.minutes / 1000;
+
+    flowResult.textContent = formatNum(qTotal, 0);
+    pressureResult.textContent = `${formatNum(pressure, 2)} bar/roc.`;
+    details.innerHTML =
+      copyChip(`${formatNum(hz.density, 2)} mm/min`, formatNum(hz.density, 2)) +
+      copyChip(`AO ${area} m²`, String(area)) +
+      copyChip(`${sprinklers} rociadores`, String(sprinklers)) +
+      copyChip(`${formatNum(qPerSprinkler, 1)} l/min/roc.`, formatNum(qPerSprinkler, 1)) +
+      copyChip(`≤ ${hz.maxArea} m²/roc. · sep. ≤ ${formatNum(hz.spacing, 1)} m`, String(hz.maxArea)) +
+      copyChip(`P mín. ${formatNum(hz.minP, 2)} bar`, formatNum(hz.minP, 2));
+    setTagState(reserveTag, `Reserva ${hz.minutes} min: ${formatNum(reserve, 1)} m³ (${formatNum(qTotal * 0.06, 1)} m³/h)`, false);
+  }
+
+  hazardSelect.addEventListener('change', () => {
+    kSelect.value = String(SPRINKLER_HAZARDS[hazardSelect.value].k);
+    calculate();
+  });
+  kSelect.addEventListener('change', calculate);
+  calculate();
+}
+
+// ==========================================================================
+// 9.F WIDGET TÉCNICO: BOMBA CONTRA INCENDIOS (UNE 23500 · NFPA 20)
+// ==========================================================================
+
+const IEC_MOTOR_KW = [0.75, 1.1, 1.5, 2.2, 3, 4, 5.5, 7.5, 11, 15, 18.5, 22, 30, 37, 45, 55, 75, 90, 110, 132, 160, 200, 250, 315, 355, 400, 450, 500];
+
+function initPumpCalculator() {
+  const card = document.getElementById('widgetCardPump');
+  const motorResult = document.getElementById('pumpMotorResult');
+  const powerSub = document.getElementById('pumpPowerSub');
+  const points = document.getElementById('pumpPoints');
+  const note = document.getElementById('pumpNote');
+  if (!card || !motorResult) return;
+
+  const getStd = bindSegmented(card, 'pump-std', calculate);
+
+  // Potencia absorbida (kW) para Q en l/min, P en bar y rendimiento en %
+  function shaftPower(qLpm, pBar, eff) {
+    return (qLpm / 60000) * (pBar * 1e5) / (eff / 100) / 1000;
+  }
+
+  function calculate() {
+    const q = numValue('pumpFlowInput');
+    const p = numValue('pumpPressureInput');
+    const eff = numValue('pumpEffInput');
+    if (!(q > 0) || !(p > 0) || !(eff > 0)) {
+      motorResult.textContent = '—';
+      powerSub.textContent = '';
+      points.innerHTML = badgeChip('Introduce Q, P y η mayores que 0', true);
+      return;
+    }
+
+    const nfpa = getStd() === 'nfpa';
+    // Punto de sobrecarga: UNE 23500 140 % Q a ≥ 70 % P · NFPA 20 150 % Q a ≥ 65 % P
+    const over = nfpa ? { q: 1.5, p: 0.65 } : { q: 1.4, p: 0.7 };
+    const powerNominal = shaftPower(q, p, eff);
+    const powerOver = shaftPower(q * over.q, p * over.p, eff);
+    const required = Math.max(powerNominal, powerOver);
+    const motor = IEC_MOTOR_KW.find(kw => kw >= required);
+
+    motorResult.textContent = motor ? formatNum(motor, 1) : `> ${IEC_MOTOR_KW[IEC_MOTOR_KW.length - 1]}`;
+    powerSub.textContent = `${formatNum(powerNominal, 1)} kW abs.`;
+
+    let html = copyChip(`Nominal: ${formatNum(q, 0)} l/min · ${formatNum(p, 1)} bar`, `${formatNum(q, 0)} l/min`);
+    html += copyChip(`${Math.round(over.q * 100)} % Q: ${formatNum(q * over.q, 0)} l/min ≥ ${formatNum(p * over.p, 2)} bar`, formatNum(p * over.p, 2));
+    if (nfpa) html += copyChip(`Caudal cero ≤ ${formatNum(p * 1.4, 1)} bar (140 %)`, formatNum(p * 1.4, 1));
+    html += copyChip(`${formatNum(q * 0.06, 1)} m³/h · ${formatNum(q * GPM_PER_LPM, 0)} gpm`, formatNum(q * 0.06, 1));
+    points.innerHTML = html;
+
+    if (note) note.textContent = `Motor ≥ potencia máx. de la curva (${formatNum(required, 1)} kW) · estimación`;
+  }
+
+  card.querySelectorAll('input').forEach(el => el.addEventListener('input', calculate));
+  calculate();
+}
+
+// ==========================================================================
+// 9.G WIDGET TÉCNICO: DETECCIÓN PUNTUAL (UNE 23007-14 · RIPCI)
+// ==========================================================================
+
+function initDetectionCalculator() {
+  const card = document.getElementById('widgetCardDetection');
+  const countResult = document.getElementById('detCountResult');
+  const coverageSub = document.getElementById('detCoverageSub');
+  const heightTag = document.getElementById('detHeightTag');
+  if (!card || !countResult) return;
+
+  const getType = bindSegmented(card, 'det-type', calculate);
+
+  // Superficie máxima vigilada por detector en techo plano y altura máxima de instalación
+  function coverage(type, area, height) {
+    if (type === 'smoke') {
+      if (area <= 80) return { sa: 80, maxH: 12 };
+      return { sa: height <= 6 ? 60 : 80, maxH: 12 };
+    }
+    return { sa: area <= 30 ? 30 : 20, maxH: 7.5 };
+  }
+
+  function calculate() {
+    const area = numValue('detAreaInput');
+    const height = numValue('detHeightInput');
+    if (!(area > 0) || !(height > 0)) {
+      countResult.textContent = '—';
+      coverageSub.textContent = '';
+      setTagState(heightTag, 'Introduce superficie y altura', true);
+      return;
+    }
+
+    const type = getType();
+    const { sa, maxH } = coverage(type, area, height);
+    countResult.textContent = Math.max(1, Math.ceil(area / sa));
+    coverageSub.textContent = `≤ ${sa} m²/det.`;
+
+    if (height > maxH) {
+      setTagState(heightTag, type === 'smoke'
+        ? `⚠ Altura > ${maxH} m: usa detección lineal o por aspiración`
+        : `⚠ Altura > ${formatNum(maxH, 1)} m: usa detector de humo o lineal`, true);
+    } else {
+      setTagState(heightTag, `✓ Altura dentro del límite (≤ ${formatNum(maxH, 1)} m)`, false);
+    }
+  }
+
+  card.querySelectorAll('input').forEach(el => el.addEventListener('input', calculate));
+  calculate();
+}
+
+// ==========================================================================
+// 9.H WIDGET TÉCNICO: EXTINCIÓN POR AGENTE GASEOSO
+// ==========================================================================
+
+// S = k1 + k2·T (m³/kg). C de diseño típica clase A y NOAEL en % vol.
+const GAS_AGENTS = {
+  hfc227: { label: 'HFC-227ea', type: 'halocarbon', k1: 0.1269, k2: 0.0005132, conc: 7.9, noael: 9.0, std: 'ISO 14520-9 · NFPA 2001' },
+  fk5112: { label: 'FK-5-1-12', type: 'halocarbon', k1: 0.0664, k2: 0.0002741, conc: 5.3, noael: 10.0, std: 'ISO 14520-5 · NFPA 2001' },
+  ig541: { label: 'IG-541', type: 'inert', k1: 0.65799, k2: 0.00239, conc: 39.9, noael: 43, std: 'ISO 14520-15 · NFPA 2001' },
+  co2: { label: 'CO2', type: 'co2', std: 'NFPA 12 · fuegos superficiales (34 %)' }
+};
+
+// NFPA 12: factor de inundación (kg/m³) y cantidad mínima (kg) según volumen del recinto
+const CO2_FLOODING = [
+  { maxV: 3.96, factor: 1.15, min: 0 },
+  { maxV: 14.15, factor: 1.07, min: 4.5 },
+  { maxV: 45.28, factor: 1.01, min: 15.1 },
+  { maxV: 127.35, factor: 0.90, min: 45.4 },
+  { maxV: 1415, factor: 0.80, min: 113.5 },
+  { maxV: Infinity, factor: 0.77, min: 1135 }
+];
+
+function initGasAgentCalculator() {
+  const card = document.getElementById('widgetCardGas');
+  const agentSelect = document.getElementById('gasAgentSelect');
+  const concInput = document.getElementById('gasConcInput');
+  const concField = document.getElementById('gasConcField');
+  const tempField = document.getElementById('gasTempField');
+  const qtyResult = document.getElementById('gasQtyResult');
+  const qtyUnit = document.getElementById('gasQtyUnit');
+  const volumeSub = document.getElementById('gasVolumeSub');
+  const detail = document.getElementById('gasDetail');
+  const safetyTag = document.getElementById('gasSafetyTag');
+  const note = document.getElementById('gasNote');
+  if (!card || !agentSelect || !qtyResult) return;
+
+  function calculate() {
+    const agent = GAS_AGENTS[agentSelect.value];
+    const volume = numValue('gasLengthInput') * numValue('gasWidthInput') * numValue('gasHeightInput');
+    const temp = numValue('gasTempInput');
+    const conc = parseFloat(concInput.value);
+    const isCo2 = agent.type === 'co2';
+
+    concField.hidden = isCo2;
+    tempField.hidden = isCo2;
+    if (note) note.textContent = agent.std;
+
+    if (!(volume > 0) || (!isCo2 && (!(conc > 0) || conc >= 100 || isNaN(temp)))) {
+      qtyResult.textContent = '—';
+      volumeSub.textContent = '';
+      detail.textContent = '';
+      setTagState(safetyTag, 'Revisa dimensiones, concentración y temperatura', true);
+      return;
+    }
+
+    volumeSub.textContent = `${formatNum(volume, 1)} m³`;
+
+    if (isCo2) {
+      const row = CO2_FLOODING.find(r => volume <= r.maxV);
+      const mass = Math.max(volume * row.factor, row.min);
+      qtyResult.textContent = formatNum(mass, 1);
+      qtyUnit.textContent = 'kg';
+      detail.textContent = `${formatNum(row.factor, 2)} kg/m³${row.min ? ` · mín. ${formatNum(row.min, 1)} kg` : ''}`;
+      setTagState(safetyTag, '⚠ Letal: retardo, bloqueo y señalización obligatorios', true);
+      return;
+    }
+
+    const s = agent.k1 + agent.k2 * temp;
+    if (agent.type === 'halocarbon') {
+      // W = V/S · C/(100 − C)
+      const mass = (volume / s) * (conc / (100 - conc));
+      qtyResult.textContent = formatNum(mass, 1);
+      qtyUnit.textContent = 'kg';
+      detail.textContent = `S = ${formatNum(s, 4)} m³/kg · ${formatNum(mass / volume, 3)} kg/m³`;
+    } else {
+      // X = 2,303 · (Vs/S) · log10(100/(100 − C)) · V, con Vs a 20 °C
+      const vs = agent.k1 + agent.k2 * 20;
+      const agentVolume = 2.303 * (vs / s) * Math.log10(100 / (100 - conc)) * volume;
+      qtyResult.textContent = formatNum(agentVolume, 1);
+      qtyUnit.textContent = 'm³ (20 °C)';
+      detail.textContent = `${formatNum(agentVolume / volume, 3)} m³/m³ · S = ${formatNum(s, 4)} m³/kg`;
+    }
+
+    if (conc > agent.noael) setTagState(safetyTag, `⚠ C ${formatNum(conc, 1)} % > NOAEL ${formatNum(agent.noael, 1)} %: no apto en zonas ocupadas`, true);
+    else setTagState(safetyTag, `✓ C ${formatNum(conc, 1)} % ≤ NOAEL ${formatNum(agent.noael, 1)} %`, false);
+  }
+
+  agentSelect.addEventListener('change', () => {
+    const agent = GAS_AGENTS[agentSelect.value];
+    if (agent.conc) concInput.value = agent.conc;
+    calculate();
+  });
+  card.querySelectorAll('input').forEach(el => el.addEventListener('input', calculate));
+  calculate();
+}
+
+// ==========================================================================
+// 9.I WIDGET TÉCNICO: SEÑALIZACIÓN Y ALUMBRADO DE EMERGENCIA (CTE)
+// ==========================================================================
+
+const EMERGENCY_LIGHTING = {
+  route: { lux: 1, text: 'Suelo, eje central del recorrido', std: 'CTE DB-SU 4' },
+  band: { lux: 0.5, text: 'Banda central (½ anchura del recorrido)', std: 'CTE DB-SU 4' },
+  antipanic: { lux: 0.5, text: 'Suelo, área de antipánico', std: 'UNE-EN 1838' },
+  equipment: { lux: 5, text: 'En equipos PCI manuales y cuadros de alumbrado', std: 'CTE DB-SU 4' },
+  highrisk: { lux: 15, text: '≥ 10 % del alumbrado normal y ≥ 15 lux', std: 'UNE-EN 1838' }
+};
+
+function initSignageCalculator() {
+  const card = document.getElementById('widgetCardSignage');
+  const distanceRow = document.getElementById('signDistanceRow');
+  const zoneSelect = document.getElementById('lightZoneSelect');
+  const result = document.getElementById('signResult');
+  const resultUnit = document.getElementById('signResultUnit');
+  const details = document.getElementById('signDetails');
+  const note = document.getElementById('signNote');
+  if (!card || !result) return;
+
+  const getMode = bindSegmented(card, 'sign-mode', calculate);
+
+  function calculateSign() {
+    const distance = numValue('signDistanceInput');
+    if (!(distance > 0)) {
+      result.textContent = '—';
+      resultUnit.textContent = '';
+      details.innerHTML = '';
+      return;
+    }
+    // Tamaño normalizado por distancia (≤ 10 / 20 / 30 m) y superficie mínima A ≥ L²/2000
+    const sizes = [[10, 210], [20, 420], [30, 594]];
+    const size = sizes.find(([maxD]) => distance <= maxD);
+    const minArea = distance * distance / 2000;
+    const minSide = Math.sqrt(minArea) * 1000;
+
+    result.textContent = size ? `${size[1]} × ${size[1]}` : `≥ ${Math.ceil(minSide)}`;
+    resultUnit.textContent = 'mm';
+    details.innerHTML =
+      copyChip(`A ≥ L²/2000 = ${formatNum(minArea, 3)} m²`, formatNum(minArea, 3)) +
+      copyChip(`Lado ≥ ${formatNum(minSide, 0)} mm`, formatNum(minSide, 0)) +
+      (size ? '' : badgeChip('⚠ > 30 m: tamaño especial por superficie', true));
+    note.textContent = 'CTE DB-SI 4 · UNE 23034 / UNE 23035 (fotoluminiscentes)';
+  }
+
+  function calculateLight() {
+    const zone = EMERGENCY_LIGHTING[zoneSelect.value];
+    result.textContent = formatNum(zone.lux, 1);
+    resultUnit.textContent = 'lux mín.';
+    details.innerHTML =
+      copyChip(zone.text, `${formatNum(zone.lux, 1)} lux`) +
+      copyChip('Uniformidad máx./mín. ≤ 40:1', '40:1') +
+      copyChip('Autonomía ≥ 1 h', '1 h') +
+      copyChip('50 % en 5 s · 100 % en 60 s', '5 s / 60 s') +
+      copyChip('Ra ≥ 40', '40');
+    note.textContent = zone.std;
+  }
+
+  function calculate() {
+    const isSign = getMode() === 'sign';
+    distanceRow.hidden = !isSign;
+    zoneSelect.hidden = isSign;
+    if (isSign) calculateSign();
+    else calculateLight();
+  }
+
+  document.getElementById('signDistanceInput').addEventListener('input', calculate);
+  zoneSelect.addEventListener('change', calculate);
+  calculate();
+}
+
+// ==========================================================================
+// 9.J WIDGET TÉCNICO: CLASES DE FUEGO Y AGENTES EXTINTORES (UNE-EN 2 · RIPCI)
+// ==========================================================================
+
+// Adecuación de agentes según RIPCI: 3 = muy adecuado (xxx), 2 = adecuado (xx), 1 = aceptable (x)
+const FIRE_CLASSES = [
+  {
+    id: 'A', color: '#22C55E', desc: 'Sólidos con brasa: madera, papel, tejidos, plásticos',
+    agents: [['Agua pulverizada', 3], ['Agua a chorro', 2], ['Polvo ABC', 2], ['Espuma física', 2], ['CO2', 1], ['Halogenados', 1]],
+    note: 'CO2 y halogenados solo en fuegos poco profundos.'
+  },
+  {
+    id: 'B', color: '#EF4444', desc: 'Líquidos y sólidos licuables: gasolina, aceites, ceras',
+    agents: [['Polvo BC', 3], ['Polvo ABC', 2], ['Espuma física', 2], ['Halogenados', 2], ['Agua pulverizada', 1], ['CO2', 1]],
+    note: 'Nunca agua a chorro: dispersa el líquido inflamado.'
+  },
+  {
+    id: 'C', color: '#3B82F6', desc: 'Gases: butano, propano, gas natural, acetileno',
+    agents: [['Polvo BC', 2], ['Polvo ABC', 2]],
+    note: 'Cortar el suministro de gas antes de extinguir.'
+  },
+  {
+    id: 'D', color: '#EAB308', desc: 'Metales combustibles: magnesio, sodio, litio, aluminio en polvo',
+    agents: [['Polvo específico para metales', 2]],
+    note: 'Agua y espuma pueden provocar reacciones violentas.'
+  },
+  {
+    id: 'F', color: '#A16207', desc: 'Aceites y grasas de cocina en aparatos de cocinar',
+    agents: [['Agente húmedo clase F', 3]],
+    note: 'Extintores ensayados según UNE-EN 3-7 (p. ej. 75F).'
+  },
+  {
+    id: '⚡', color: '#FACC15', desc: 'Presencia de tensión eléctrica (sin clase propia en UNE-EN 2)',
+    agents: [['CO2', 2], ['Polvo ABC', 2], ['Polvo BC', 2]],
+    note: 'No usar agua a chorro ni espuma. Otros agentes solo si el extintor supera el ensayo dieléctrico (35 kV).'
+  }
+];
+
+function initFireClassGuide() {
+  const buttons = document.getElementById('fireClassButtons');
+  const desc = document.getElementById('fireClassDesc');
+  const agents = document.getElementById('fireClassAgents');
+  const note = document.getElementById('fireClassNote');
+  if (!buttons || !desc || !agents) return;
+
+  FIRE_CLASSES.forEach((fc, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'fire-class-btn';
+    btn.textContent = fc.id;
+    btn.setAttribute('role', 'radio');
+    btn.title = fc.desc;
+    btn.style.setProperty('--fire', fc.color);
+    btn.addEventListener('click', () => select(i));
+    buttons.appendChild(btn);
+  });
+
+  function select(index) {
+    const fc = FIRE_CLASSES[index];
+    buttons.querySelectorAll('.fire-class-btn').forEach((b, i) => {
+      b.classList.toggle('active', i === index);
+      b.setAttribute('aria-checked', String(i === index));
+    });
+    desc.textContent = fc.desc;
+    agents.innerHTML = fc.agents.map(([name, level]) =>
+      `<span class="fire-agent"><span>${escapeHtml(name)}</span><span class="fire-agent-level" data-level="${level}">${'x'.repeat(level)}</span></span>`).join('');
+    note.textContent = `${fc.note} Eficacia mínima 21A-113B cada 15 m (CTE DB-SI 4); parte superior entre 0,80 y 1,20 m (RIPCI).`;
+  }
+
+  select(0);
 }
 
 // ==========================================================================
@@ -2031,6 +2781,27 @@ function initWidgetClickthroughs() {
 // 10.C DRAG & DROP Y REORDENACIÓN TOTAL DE WIDGETS EN TODAS DIRECCIONES
 // ==========================================================================
 
+// Cuadrícula tipo mosaico: cada tarjeta ocupa tantas filas de 2 px como mide su contenido,
+// así las tarjetas bajas no dejan huecos debajo. El orden sigue siendo el del dock.
+function initDockMasonry() {
+  const dock = document.getElementById('compactWidgetsDock');
+  if (!dock || typeof ResizeObserver === 'undefined') return;
+
+  const ROW = 2;
+  const GAP = 14;
+  const fit = (el) => {
+    const h = el.getBoundingClientRect().height;
+    el.style.gridRowEnd = h ? 'span ' + Math.ceil((h + GAP) / ROW) : '';
+  };
+  const observer = new ResizeObserver(entries => entries.forEach(entry => fit(entry.target)));
+  const observeAll = () => Array.from(dock.children).forEach(el => observer.observe(el));
+
+  dock.classList.add('is-masonry');
+  observeAll();
+  // Tarjetas que se muestran/ocultan o se reordenan
+  new MutationObserver(observeAll).observe(dock, { childList: true });
+}
+
 function initWidgetsDragAndDrop() {
   const dock = document.getElementById('compactWidgetsDock');
   if (!dock) return;
@@ -2053,12 +2824,17 @@ function initWidgetsDragAndDrop() {
     }
   }
 
+  // Los widgets fijados (data-pinned) van siempre al principio y no se arrastran
+  const pinnedCards = Array.from(dock.querySelectorAll('.compact-widget-card[data-pinned]'));
+  pinnedCards.reverse().forEach(card => dock.prepend(card));
+
   // 2. Configurar eventos de arrastre bidireccional en cada tarjeta
   const cards = dock.querySelectorAll('.compact-widget-card');
   let draggedCard = null;
 
   cards.forEach((card) => {
-    card.setAttribute('draggable', 'true');
+    const isPinned = card.hasAttribute('data-pinned');
+    card.setAttribute('draggable', isPinned ? 'false' : 'true');
 
     // Dragstart
     card.addEventListener('dragstart', (e) => {
@@ -2091,7 +2867,7 @@ function initWidgetsDragAndDrop() {
       if (!draggedCard || draggedCard === card) return;
 
       const rect = card.getBoundingClientRect();
-      const isLeftHalf = (e.clientX < rect.left + rect.width / 2);
+      const isLeftHalf = !isPinned && (e.clientX < rect.left + rect.width / 2);
 
       card.classList.toggle('drag-over-left', isLeftHalf);
       card.classList.toggle('drag-over-right', !isLeftHalf);
@@ -2109,7 +2885,7 @@ function initWidgetsDragAndDrop() {
       if (!draggedCard || draggedCard === card) return;
 
       const rect = card.getBoundingClientRect();
-      const isLeftHalf = (e.clientX < rect.left + rect.width / 2);
+      const isLeftHalf = !isPinned && (e.clientX < rect.left + rect.width / 2);
 
       if (isLeftHalf) {
         dock.insertBefore(draggedCard, card);
@@ -2263,6 +3039,13 @@ function initShortcutsManager() {
       if (!hasYouTube) {
         const yt = DEFAULT_BOOKMARKS.find(b => b.id === 'youtube');
         if (yt) userShortcuts.splice(3, 0, yt);
+      }
+      // Acceso a Cálculo de soportes: se añade una sola vez (si el usuario lo borra, no vuelve)
+      if (localStorage.getItem('attlon_soportes_shortcut_added') !== 'true') {
+        if (!userShortcuts.some(b => b.id === 'cottes-soportes')) {
+          userShortcuts.unshift(DEFAULT_BOOKMARKS.find(b => b.id === 'cottes-soportes'));
+        }
+        localStorage.setItem('attlon_soportes_shortcut_added', 'true');
       }
       saveShortcuts();
     } catch {
@@ -2632,13 +3415,39 @@ function initShortcutModalHandlers() {
 // 9. VERSIÓN & VERIFICADOR DE ACTUALIZACIONES (CHROME WEB STORE)
 // ==========================================================================
 
+// Novedades de cada versión (se muestran una vez tras actualizar). Añadir aquí cada entrega
+// y subir "version" en manifest.json, manifest-dynamic.json y package.json.
+const RELEASE_NOTES = {
+  '1.7.0': [
+    'Nueva barra «Cottés Informa»: noticias de SharePoint, publicaciones de LinkedIn de Attlon y avisos importantes que siempre se muestran.',
+    'Avisos meteorológicos de AEMET de tu zona en la pestaña y notificaciones de Windows de avisos, anuncios y noticias (Ajustes → Avisos y notificaciones).',
+    '«Frase del día» en la esquina inferior derecha, con cambio continuo (rueda del ratón o clic para ver otra); las barras anchas se reordenan con ⠿.',
+    'Nuevo widget «Velocidad en tubería»: 8 normas con DN y schedule, Ø manual y búsqueda del DN por velocidad máxima.',
+    'Secciones de herramientas Ingeniería, Comercial, Services, CAE y General, configurables en Ajustes.',
+    'Con «✎ Editar» puedes ocultar herramientas, cambiar su HTML o añadir las tuyas.',
+    'El buscador encuentra herramientas y widgets; con la barra vacía muestra las recientes.',
+    '☆ en cada herramienta para fijarla en accesos directos, y marca «Nuevo» en las añadidas.',
+    'Widgets plegables (▾), «Copiar informe» (⧉) en los widgets PCI y copia de seguridad de tu configuración.'
+  ]
+};
+
+function compareVersions(a, b) {
+  const pa = String(a).split('.').map(Number);
+  const pb = String(b).split('.').map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const diff = (pa[i] || 0) - (pb[i] || 0);
+    if (diff) return diff;
+  }
+  return 0;
+}
+
 function initVersionAndUpdates() {
-  let currentVersion = '1.5.0';
+  let currentVersion = '1.7.0';
   if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest) {
     try {
       currentVersion = chrome.runtime.getManifest().version;
     } catch {
-      currentVersion = '1.5.0';
+      currentVersion = '1.7.0';
     }
   }
 
@@ -2647,11 +3456,83 @@ function initVersionAndUpdates() {
     versionBadge.textContent = `v${currentVersion}`;
   }
 
-  if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onUpdateAvailable) {
-    chrome.runtime.onUpdateAvailable.addListener((details) => {
-      showToast(`Nueva versión (v${details.version}) lista.`);
-    });
+  const notesBtn = document.getElementById('showReleaseNotesBtn');
+  if (notesBtn) {
+    notesBtn.addEventListener('click', () => showReleaseNotes(currentVersion, null));
   }
+
+  // Aviso «Novedades» la primera vez que se abre la página tras una actualización.
+  // Sin versión guardada: si ya había datos del usuario es una actualización desde ≤ 1.6.0;
+  // si no, es una instalación nueva y no se muestra nada.
+  const lastSeen = localStorage.getItem('attlon_last_seen_version');
+  const hadData = localStorage.getItem('attlon_user_shortcuts') !== null;
+  localStorage.setItem('attlon_last_seen_version', currentVersion);
+
+  if (lastSeen ? compareVersions(currentVersion, lastSeen) > 0 : hadData) {
+    showReleaseNotes(currentVersion, lastSeen || '0');
+  }
+}
+
+// Muestra las novedades de las versiones posteriores a «since» (o solo la actual si es null)
+function showReleaseNotes(currentVersion, since) {
+  const versions = Object.keys(RELEASE_NOTES)
+    .filter(v => compareVersions(v, currentVersion) <= 0 && (since === null ? v === currentVersion : compareVersions(v, since) > 0))
+    .sort((a, b) => compareVersions(b, a))
+    .slice(0, 3);
+  if (!versions.length) {
+    showToast(`Attlon Workspace v${currentVersion}`);
+    return;
+  }
+
+  document.querySelectorAll('.release-notes').forEach(el => el.remove());
+  const box = document.createElement('section');
+  box.className = 'release-notes';
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-label', 'Novedades de Attlon Workspace');
+
+  const head = document.createElement('div');
+  head.className = 'release-notes-head';
+  const title = document.createElement('strong');
+  title.textContent = since === null ? `Novedades de la v${currentVersion}` : `Attlon actualizado a v${currentVersion}`;
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'release-notes-close';
+  close.textContent = '✕';
+  close.title = 'Cerrar';
+  head.append(title, close);
+  box.appendChild(head);
+
+  versions.forEach((v) => {
+    if (versions.length > 1) {
+      const label = document.createElement('div');
+      label.className = 'release-notes-version';
+      label.textContent = 'v' + v;
+      box.appendChild(label);
+    }
+    const list = document.createElement('ul');
+    RELEASE_NOTES[v].forEach((line) => {
+      const li = document.createElement('li');
+      li.textContent = line;
+      list.appendChild(li);
+    });
+    box.appendChild(list);
+  });
+
+  const foot = document.createElement('div');
+  foot.className = 'release-notes-foot';
+  const keep = document.createElement('span');
+  keep.textContent = 'Tus accesos directos, widgets y herramientas se conservan.';
+  const ok = document.createElement('button');
+  ok.type = 'button';
+  ok.className = 'release-notes-ok';
+  ok.textContent = 'Entendido';
+  foot.append(keep, ok);
+  box.appendChild(foot);
+
+  const dismiss = () => box.remove();
+  close.addEventListener('click', dismiss);
+  ok.addEventListener('click', dismiss);
+  document.body.appendChild(box);
 }
 
 // ==========================================================================
@@ -2737,23 +3618,33 @@ function initPageConfiguration() {
     { toggleId: 'toggleWidgetWeather', cardId: 'widgetCardWeather', storageKey: 'attlon_widget_weather' },
     { toggleId: 'toggleWidgetAir', cardId: 'widgetCardAir', storageKey: 'attlon_widget_air' },
     { toggleId: 'toggleWidgetCurrency', cardId: 'widgetCardCurrency', storageKey: 'attlon_widget_currency' },
-    { toggleId: 'toggleWidgetTasks', cardId: 'widgetCardTasks', storageKey: 'attlon_widget_tasks' },
+    { toggleId: 'toggleWidgetTasks', cardId: 'widgetCardTasks', storageKey: 'attlon_widget_tasks', defaultOn: false },
     { toggleId: 'toggleWidgetHydraulic', cardId: 'widgetCardHydraulic', storageKey: 'attlon_widget_hydraulic' },
     { toggleId: 'toggleWidgetConverter', cardId: 'widgetCardConverter', storageKey: 'attlon_widget_converter' },
-    { toggleId: 'toggleWidgetCoverage', cardId: 'widgetCardCoverage', storageKey: 'attlon_widget_coverage' }
+    { toggleId: 'toggleWidgetBulb', cardId: 'widgetCardBulb', storageKey: 'attlon_widget_bulb' },
+    { toggleId: 'toggleWidgetFriction', cardId: 'widgetCardFriction', storageKey: 'attlon_widget_friction' },
+    { toggleId: 'toggleWidgetSprinklerDesign', cardId: 'widgetCardSprinklerDesign', storageKey: 'attlon_widget_sprinklerDesign' },
+    { toggleId: 'toggleWidgetPump', cardId: 'widgetCardPump', storageKey: 'attlon_widget_pump' },
+    { toggleId: 'toggleWidgetDetection', cardId: 'widgetCardDetection', storageKey: 'attlon_widget_detection' },
+    { toggleId: 'toggleWidgetGas', cardId: 'widgetCardGas', storageKey: 'attlon_widget_gas' },
+    { toggleId: 'toggleWidgetSignage', cardId: 'widgetCardSignage', storageKey: 'attlon_widget_signage' },
+    { toggleId: 'toggleWidgetFireClass', cardId: 'widgetCardFireClass', storageKey: 'attlon_widget_fireClass' },
+    { toggleId: 'toggleWidgetCoverage', cardId: 'widgetCardCoverage', storageKey: 'attlon_widget_coverage' },
+    { toggleId: 'toggleWidgetPipeVelocity', cardId: 'widgetCardPipeVelocity', storageKey: 'attlon_widget_pipeVelocity' },
+    { toggleId: 'toggleWidgetQuote', cardId: 'widgetCardQuote', storageKey: 'attlon_widget_quote' },
+    { toggleId: 'toggleWidgetAnnouncements', cardId: 'widgetCardAnnouncements', storageKey: 'attlon_widget_announcements' }
   ];
 
-  widgetsMap.forEach(({ toggleId, cardId, storageKey }) => {
+  widgetsMap.forEach(({ toggleId, cardId, storageKey, defaultOn = true }) => {
     const toggle = document.getElementById(toggleId);
     const card = document.getElementById(cardId);
     if (!toggle || !card) return;
 
+    // Sin preferencia guardada se aplica el valor por defecto del widget
     const saved = localStorage.getItem(storageKey);
-    if (saved !== null) {
-      const show = saved === 'true';
-      toggle.checked = show;
-      card.style.display = show ? 'flex' : 'none';
-    }
+    const show = saved === null ? defaultOn : saved === 'true';
+    toggle.checked = show;
+    card.style.display = show ? 'flex' : 'none';
 
     toggle.addEventListener('change', () => {
       const show = toggle.checked;
@@ -2945,4 +3836,599 @@ function showToast(message) {
   setTimeout(() => {
     toast.classList.remove('show');
   }, 4000);
+}
+
+// ==========================================================================
+// 17. ACCESOS DIRECTOS DESDE LAS HERRAMIENTAS (☆ en cada herramienta · tools-launcher.js)
+// ==========================================================================
+
+function isShortcutPinned(id) {
+  return userShortcuts.some(b => b && b.id === id);
+}
+
+// Añade o quita la herramienta de la fila de accesos directos. Devuelve si queda fijada.
+function toggleToolShortcut(tool) {
+  const index = userShortcuts.findIndex(b => b && (b.id === tool.id || b.url === tool.url));
+  if (index >= 0) {
+    userShortcuts.splice(index, 1);
+    saveShortcuts();
+    renderShortcuts();
+    showToast(`«${tool.name}» quitada de accesos directos.`);
+    return false;
+  }
+  userShortcuts.push({
+    id: tool.id,
+    title: tool.name.length > 13 ? tool.name.slice(0, 11) + '...' : tool.name,
+    fullName: tool.name,
+    url: tool.url,
+    iconSvg: tool.iconHtml
+  });
+  saveShortcuts();
+  renderShortcuts();
+  showToast(`★ «${tool.name}» añadida a accesos directos.`);
+  return true;
+}
+
+// ==========================================================================
+// 18. BUSCADOR: HERRAMIENTAS, WIDGETS Y RECIENTES
+// Al escribir en la barra se sugieren herramientas de las secciones y widgets del dock;
+// con la barra vacía, las últimas herramientas abiertas. Enter sin selección busca en la web.
+// ==========================================================================
+
+function normalizeSearch(text) {
+  return String(text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
+function widgetCardTitle(card) {
+  if (card.dataset.widgetKey === 'weather') return 'El Tiempo';
+  const title = card.querySelector('.widget-title-static');
+  return (title ? title.textContent : card.dataset.widgetKey || '').replace(/^[^\p{L}\d]+/u, '').trim();
+}
+
+function widgetCardBadge(card) {
+  const badge = card.querySelector('.widget-header-actions > .badge-pill-formula');
+  return badge ? badge.textContent.trim() : '';
+}
+
+// Muestra un widget (aunque estuviera oculto o plegado), lo centra en pantalla y lo resalta
+function revealWidgetCard(card) {
+  const key = card.dataset.widgetKey;
+  if (card.style.display === 'none') {
+    card.style.display = 'flex';
+    localStorage.setItem(`attlon_widget_${key}`, 'true');
+    const toggle = document.getElementById('toggleWidget' + key.charAt(0).toUpperCase() + key.slice(1));
+    if (toggle) toggle.checked = true;
+  }
+  setWidgetCollapsed(card, false);
+  card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  card.classList.remove('widget-flash');
+  void card.offsetWidth;
+  card.classList.add('widget-flash');
+  setTimeout(() => card.classList.remove('widget-flash'), 1800);
+}
+
+function initSearchSuggestions() {
+  const wrapper = document.querySelector('.search-bar-wrapper');
+  const input = document.getElementById('searchInput');
+  if (!wrapper || !input) return;
+
+  const panel = document.createElement('div');
+  panel.className = 'search-suggest';
+  panel.id = 'searchSuggest';
+  panel.setAttribute('role', 'listbox');
+  panel.hidden = true;
+  wrapper.appendChild(panel);
+  input.setAttribute('aria-controls', 'searchSuggest');
+
+  let items = [];
+  let active = -1;
+
+  const close = () => {
+    panel.hidden = true;
+    items = [];
+    active = -1;
+  };
+
+  const highlight = (index) => {
+    active = index;
+    panel.querySelectorAll('.search-suggest-item').forEach((el, i) => {
+      el.classList.toggle('active', i === active);
+      el.setAttribute('aria-selected', String(i === active));
+    });
+  };
+
+  const activate = (item) => {
+    close();
+    if (item.type === 'tool') {
+      input.value = '';
+      if (window.CottesTools) window.CottesTools.openTool(item.hubId, item.id);
+    } else {
+      input.value = '';
+      input.blur();
+      revealWidgetCard(item.card);
+    }
+  };
+
+  const render = (groups) => {
+    panel.textContent = '';
+    items = [];
+    groups.forEach(({ title, entries }) => {
+      if (!entries.length) return;
+      const head = document.createElement('div');
+      head.className = 'search-suggest-head';
+      head.textContent = title;
+      panel.appendChild(head);
+      entries.forEach((entry) => {
+        const index = items.length;
+        items.push(entry);
+        const el = document.createElement('div');
+        el.className = 'search-suggest-item';
+        el.setAttribute('role', 'option');
+        const icon = document.createElement('span');
+        icon.className = 'search-suggest-icon';
+        icon.innerHTML = entry.iconHtml || '▦';
+        const text = document.createElement('span');
+        text.className = 'search-suggest-text';
+        const name = document.createElement('span');
+        name.className = 'search-suggest-name';
+        name.textContent = entry.name;
+        const meta = document.createElement('span');
+        meta.className = 'search-suggest-meta';
+        meta.textContent = entry.meta;
+        text.append(name, meta);
+        el.append(icon, text);
+        el.addEventListener('mousedown', e => e.preventDefault());
+        el.addEventListener('mouseenter', () => highlight(index));
+        el.addEventListener('click', () => activate(entry));
+        panel.appendChild(el);
+      });
+    });
+    panel.hidden = !items.length;
+    active = -1;
+  };
+
+  const toolEntry = t => ({
+    type: 'tool',
+    hubId: t.hubId,
+    id: t.id,
+    name: t.name,
+    meta: [t.hubName, t.category].filter(Boolean).join(' · '),
+    iconHtml: t.iconHtml
+  });
+
+  const update = async () => {
+    const query = normalizeSearch(input.value.trim());
+    const tools = window.CottesTools ? window.CottesTools.searchTools() : [];
+
+    if (!query) {
+      const recent = window.CottesTools ? await window.CottesTools.getRecentTools() : [];
+      if (input.value.trim() || document.activeElement !== input) return;
+      render([{ title: 'Herramientas recientes', entries: recent.slice(0, 5).map(toolEntry) }]);
+      return;
+    }
+    if (query.length < 2) return close();
+
+    const words = query.split(/\s+/);
+    const matches = haystack => words.every(w => haystack.includes(w));
+
+    const toolHits = tools
+      .filter(t => matches(normalizeSearch([t.name, t.description, t.category, t.hubName].join(' '))))
+      .slice(0, 6)
+      .map(toolEntry);
+
+    const widgetHits = Array.from(document.querySelectorAll('#compactWidgetsDock .compact-widget-card[data-widget-key]'))
+      .map(card => ({ card, name: widgetCardTitle(card), badge: widgetCardBadge(card) }))
+      .filter(w => matches(normalizeSearch(w.name + ' ' + w.badge + ' ' + w.card.dataset.widgetKey)))
+      .slice(0, 4)
+      .map(w => ({
+        type: 'widget',
+        card: w.card,
+        name: w.name,
+        meta: ['Widget', w.badge, w.card.style.display === 'none' ? 'oculto · se mostrará' : ''].filter(Boolean).join(' · '),
+        iconHtml: '▦'
+      }));
+
+    render([
+      { title: 'Herramientas', entries: toolHits },
+      { title: 'Widgets', entries: widgetHits }
+    ]);
+  };
+
+  input.addEventListener('input', update);
+  input.addEventListener('focus', update);
+  input.addEventListener('blur', () => setTimeout(close, 120));
+  input.addEventListener('keydown', (e) => {
+    if (panel.hidden || !items.length) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      highlight((active + 1) % items.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      highlight(active <= 0 ? items.length - 1 : active - 1);
+    } else if (e.key === 'Escape') {
+      close();
+    } else if (e.key === 'Enter' && active >= 0) {
+      e.preventDefault();
+      activate(items[active]);
+    }
+  });
+}
+
+// ==========================================================================
+// 19. WIDGETS PLEGABLES Y «COPIAR INFORME» EN LOS WIDGETS PCI
+// ==========================================================================
+
+const PCI_REPORT_WIDGETS = ['hydraulic', 'converter', 'bulb', 'friction', 'pipeVelocity', 'sprinklerDesign', 'pump', 'detection', 'gas', 'signage', 'fireClass', 'coverage'];
+
+function getCollapsedWidgets() {
+  try {
+    const list = JSON.parse(localStorage.getItem('attlon_widget_collapsed') || '[]');
+    return Array.isArray(list) ? list : [];
+  } catch (err) {
+    return [];
+  }
+}
+
+function setWidgetCollapsed(card, collapsed) {
+  const key = card.dataset.widgetKey;
+  card.classList.toggle('is-collapsed', collapsed);
+  const btn = card.querySelector('.widget-collapse-btn');
+  if (btn) {
+    btn.textContent = collapsed ? '▸' : '▾';
+    btn.title = collapsed ? 'Desplegar widget' : 'Plegar widget';
+    btn.setAttribute('aria-expanded', String(!collapsed));
+  }
+  const list = getCollapsedWidgets().filter(k => k !== key);
+  if (collapsed) list.push(key);
+  localStorage.setItem('attlon_widget_collapsed', JSON.stringify(list));
+}
+
+function addHeaderButton(card, className, text, title) {
+  const actions = card.querySelector('.widget-header-actions');
+  if (!actions) return null;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = className;
+  btn.textContent = text;
+  btn.title = title;
+  actions.insertBefore(btn, actions.querySelector('.widget-hide-btn'));
+  return btn;
+}
+
+function initWidgetCollapseAndReports() {
+  const collapsed = getCollapsedWidgets();
+
+  document.querySelectorAll('#compactWidgetsDock .compact-widget-card[data-widget-key]').forEach((card) => {
+    const key = card.dataset.widgetKey;
+
+    if (PCI_REPORT_WIDGETS.includes(key)) {
+      const copyBtn = addHeaderButton(card, 'widget-copy-btn', '⧉', 'Copiar informe (datos y resultados)');
+      copyBtn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        try {
+          await navigator.clipboard.writeText(widgetReportText(card));
+          showToast('✓ Informe copiado: pégalo en tu memoria o correo.');
+        } catch (err) {
+          showToast('No se pudo copiar al portapapeles.');
+        }
+      });
+    }
+
+    const collapseBtn = addHeaderButton(card, 'widget-collapse-btn', '▾', 'Plegar widget');
+    if (!collapseBtn) return;
+    collapseBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setWidgetCollapsed(card, !card.classList.contains('is-collapsed'));
+    });
+    if (collapsed.includes(key)) setWidgetCollapsed(card, true);
+  });
+}
+
+// Texto del widget tal como se ve: entradas (valor actual), opción activa y resultados
+function widgetReportText(card) {
+  const lines = [];
+  let line = [];
+  const flush = () => {
+    const text = line.join(' ').replace(/\s+/g, ' ').trim();
+    if (text) lines.push(text);
+    line = [];
+  };
+  const isChosen = el => el.classList.contains('active') || el.classList.contains('conv-tag') ||
+    el.getAttribute('aria-pressed') === 'true' || el.getAttribute('aria-selected') === 'true';
+
+  // inline: el padre es un flex en fila (sus hijos van en la misma línea aunque el navegador los trate como bloque)
+  const walk = (node, inline) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      line.push(node.textContent);
+      return;
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE || node.hidden) return;
+    const style = getComputedStyle(node);
+    if (style.display === 'none' || style.visibility === 'hidden') return;
+
+    const tag = node.tagName.toLowerCase();
+    if (tag === 'svg' || tag === 'script' || tag === 'style') return;
+    if (tag === 'input') {
+      if (!['file', 'checkbox', 'radio', 'button'].includes(node.type)) line.push(node.value || '—');
+      return;
+    }
+    if (tag === 'select') {
+      const option = node.options[node.selectedIndex];
+      line.push(option ? option.text : '');
+      return;
+    }
+    if (tag === 'button' && !isChosen(node)) return;
+
+    const block = !inline && !style.display.startsWith('inline');
+    const rowFlex = style.display.includes('flex') && !style.flexDirection.startsWith('column');
+    if (block) flush();
+    node.childNodes.forEach(child => walk(child, rowFlex));
+    if (block) flush();
+  };
+
+  Array.from(card.children).filter(el => !el.classList.contains('widget-header')).forEach(el => walk(el, false));
+  flush();
+
+  // «Etiqueta:» + valor en la misma línea
+  const merged = [];
+  lines.forEach((text) => {
+    if (merged.length && /:$/.test(merged[merged.length - 1])) merged[merged.length - 1] += ' ' + text;
+    else merged.push(text);
+  });
+
+  const badge = widgetCardBadge(card);
+  return [
+    widgetCardTitle(card) + (badge ? ` (${badge})` : ''),
+    ...merged,
+    '',
+    'Attlon Workspace · ' + new Date().toLocaleString('es-ES')
+  ].join('\n');
+}
+
+// ==========================================================================
+// 20. COPIA DE SEGURIDAD DE LA CONFIGURACIÓN (Ajustes)
+// Exporta/importa preferencias de la página, secciones de herramientas y HTML propios.
+// ==========================================================================
+
+const BACKUP_STORAGE_KEYS = /^(cottes_hubs_config|cottes_recent_tools|cottes_tools_seen|cottes_news_seen|attlon_alert_settings|cottes_local_html_.+)$/;
+
+function initConfigBackup() {
+  const exportBtn = document.getElementById('exportConfigBtn');
+  const importBtn = document.getElementById('importConfigBtn');
+  const fileInput = document.getElementById('importConfigFile');
+  if (!exportBtn || !importBtn || !fileInput) return;
+
+  const hasStorage = typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
+
+  exportBtn.addEventListener('click', async () => {
+    const local = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('attlon_')) local[key] = localStorage.getItem(key);
+    }
+    const all = hasStorage ? await new Promise(resolve => chrome.storage.local.get(null, items => resolve(items || {}))) : {};
+    const storage = {};
+    Object.keys(all).filter(k => BACKUP_STORAGE_KEYS.test(k)).forEach((k) => { storage[k] = all[k]; });
+
+    const data = { app: 'attlon-workspace', version: 1, exportedAt: new Date().toISOString(), localStorage: local, storage };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `attlon-configuracion-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    showToast('✓ Configuración exportada.');
+  });
+
+  importBtn.addEventListener('click', () => fileInput.click());
+
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files && fileInput.files[0];
+    fileInput.value = '';
+    if (!file) return;
+
+    let data;
+    try {
+      data = JSON.parse(await file.text());
+    } catch (err) {
+      showToast('El archivo no es una configuración válida.');
+      return;
+    }
+    if (!data || data.app !== 'attlon-workspace' || typeof data.localStorage !== 'object') {
+      showToast('El archivo no es una configuración de Attlon Workspace.');
+      return;
+    }
+    if (!confirm('Se sustituirá tu configuración actual (widgets, accesos directos, secciones y herramientas propias). ¿Continuar?')) return;
+
+    Object.entries(data.localStorage || {}).forEach(([key, value]) => {
+      if (key.startsWith('attlon_') && typeof value === 'string') localStorage.setItem(key, value);
+    });
+    const storage = {};
+    Object.entries(data.storage || {}).forEach(([key, value]) => {
+      if (BACKUP_STORAGE_KEYS.test(key)) storage[key] = value;
+    });
+    if (hasStorage && Object.keys(storage).length) {
+      await new Promise(resolve => chrome.storage.local.set(storage, () => resolve()));
+    }
+    showToast('✓ Configuración importada. Recargando…');
+    setTimeout(() => location.reload(), 800);
+  });
+}
+
+// ==========================================================================
+// 21. FRASE DEL DÍA (texto en la esquina inferior derecha · clic para ver otra)
+// ==========================================================================
+
+const INSPIRATION_QUOTES = [
+  { text: 'Si he visto más lejos es porque estoy sentado sobre los hombros de gigantes.', author: 'Isaac Newton' },
+  { text: 'Dadme un punto de apoyo y moveré el mundo.', author: 'Arquímedes' },
+  { text: 'La imaginación es más importante que el conocimiento.', author: 'Albert Einstein' },
+  { text: 'El genio es un uno por ciento de inspiración y un noventa y nueve por ciento de transpiración.', author: 'Thomas A. Edison' },
+  { text: 'Nada en la vida debe ser temido, solamente comprendido.', author: 'Marie Curie' },
+  { text: 'La suerte favorece a la mente preparada.', author: 'Louis Pasteur' },
+  { text: 'Todo hombre puede ser, si se lo propone, escultor de su propio cerebro.', author: 'Santiago Ramón y Cajal' },
+  { text: 'Caminante, no hay camino, se hace camino al andar.', author: 'Antonio Machado' },
+  { text: 'La diligencia es madre de la buena ventura.', author: 'Miguel de Cervantes' },
+  { text: 'Cada uno es artífice de su ventura.', author: 'Miguel de Cervantes' },
+  { text: 'Somos lo que hacemos repetidamente. La excelencia, entonces, no es un acto, sino un hábito.', author: 'Will Durant, sobre Aristóteles' },
+  { text: 'Divide cada una de las dificultades en tantas partes como sea posible para resolverlas mejor.', author: 'René Descartes' },
+  { text: 'Investigar es ver lo que todo el mundo ha visto y pensar lo que nadie ha pensado.', author: 'Albert Szent-Györgyi' },
+  { text: 'El que no sabe lo que busca no entiende lo que encuentra.', author: 'Claude Bernard' },
+  { text: 'La mejor forma de predecir el futuro es inventarlo.', author: 'Alan Kay' },
+  { text: 'El único modo de hacer un gran trabajo es amar lo que haces.', author: 'Steve Jobs' },
+  { text: 'Un viaje de mil millas comienza con un solo paso.', author: 'Lao-Tse' },
+  { text: 'Si quieres ir rápido, ve solo; si quieres llegar lejos, ve acompañado.', author: 'Proverbio africano' },
+  { text: 'Ninguno de nosotros es tan inteligente como todos nosotros.', author: 'Ken Blanchard' },
+  { text: 'El talento gana partidos, pero el trabajo en equipo y la inteligencia ganan campeonatos.', author: 'Michael Jordan' },
+  { text: 'La disciplina es el puente entre las metas y los logros.', author: 'Jim Rohn' },
+  { text: 'La calidad nunca es un accidente; siempre es el resultado de un esfuerzo inteligente.', author: 'John Ruskin' },
+  { text: 'El fuego es un buen servidor, pero un mal amo.', author: 'Proverbio' },
+  { text: 'Más vale prevenir que curar.', author: 'Refranero español' },
+  { text: 'Lo que sabemos es una gota de agua; lo que ignoramos es el océano.', author: 'Isaac Newton' },
+  { text: 'Hablar es fácil. Enséñame el código.', author: 'Linus Torvalds' }
+];
+
+function initQuoteOfDay() {
+  const textEl = document.getElementById('quoteText');
+  const authorEl = document.getElementById('quoteAuthor');
+  if (!textEl || !authorEl) return;
+
+  // Una frase distinta cada día (la misma para todo el equipo ese día)
+  const today = new Date();
+  const dayNumber = Math.floor(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) / 86400000);
+  let index = dayNumber % INSPIRATION_QUOTES.length;
+
+  const card = document.getElementById('widgetCardQuote');
+  const render = () => {
+    const quote = INSPIRATION_QUOTES[index];
+    textEl.textContent = `«${quote.text}»`;
+    authorEl.textContent = `— ${quote.author}`;
+  };
+
+  // Cambio con desplazamiento: la frase sale hacia arriba y la siguiente entra desde abajo
+  let animating = false;
+  const step = (delta) => {
+    if (animating || !card) return;
+    animating = true;
+    card.classList.remove('quote-in');
+    card.classList.add(delta > 0 ? 'quote-out-up' : 'quote-out-down');
+    setTimeout(() => {
+      index = (index + delta + INSPIRATION_QUOTES.length) % INSPIRATION_QUOTES.length;
+      render();
+      card.classList.remove('quote-out-up', 'quote-out-down');
+      card.dataset.dir = delta > 0 ? 'up' : 'down';
+      void card.offsetWidth;
+      card.classList.add('quote-in');
+      setTimeout(() => { animating = false; }, 450);
+    }, 350);
+  };
+
+  // Desplazamiento continuo: cambia sola cada 10 min (en pausa con el ratón encima o la pestaña oculta)
+  const AUTO_MS = 10 * 60 * 1000;
+  let paused = false;
+  setInterval(() => {
+    if (!paused && document.visibilityState === 'visible' && card && card.style.display !== 'none') step(1);
+  }, AUTO_MS);
+
+  if (card) {
+    card.addEventListener('click', () => step(1));
+    card.addEventListener('mouseenter', () => { paused = true; });
+    card.addEventListener('mouseleave', () => { paused = false; });
+    // Rueda del ratón encima de la frase: pasa frases hacia delante o hacia atrás
+    card.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      if (Math.abs(e.deltaY) > 4) step(e.deltaY > 0 ? 1 : -1);
+    }, { passive: false });
+  }
+
+  const hideBtn = document.getElementById('quoteHideBtn');
+  if (hideBtn) {
+    hideBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      card.style.display = 'none';
+      localStorage.setItem('attlon_widget_quote', 'false');
+      const toggle = document.getElementById('toggleWidgetQuote');
+      if (toggle) toggle.checked = false;
+      showToast('Frase del día oculta. Puedes reactivarla en Ajustes → «Frase del día».');
+    });
+  }
+  render();
+}
+
+// ==========================================================================
+// 22. BARRAS ANCHAS REORDENABLES (Anuncios y secciones de herramientas)
+// Se arrastran por su tirador ⠿; el orden se guarda en attlon_bars_order.
+// ==========================================================================
+
+function applyWideBarOrder() {
+  const box = document.getElementById('cottesHubs');
+  if (!box) return;
+  let saved = [];
+  try {
+    saved = JSON.parse(localStorage.getItem('attlon_bars_order') || '[]');
+  } catch (err) {
+    saved = [];
+  }
+  // Sin orden guardado: primero los anuncios y después las secciones de herramientas
+  const defaults = { announcements: 500 };
+  const rank = (card, i) => {
+    const pos = saved.indexOf(card.dataset.barKey);
+    if (pos >= 0) return pos;
+    return (defaults[card.dataset.barKey] || 1000) + i;
+  };
+  Array.from(box.children)
+    .map((card, i) => ({ card, r: rank(card, i) }))
+    .sort((a, b) => a.r - b.r)
+    .forEach(({ card }) => box.appendChild(card));
+}
+
+function initWideBarsDragAndDrop() {
+  const box = document.getElementById('cottesHubs');
+  if (!box) return;
+  let dragged = null;
+
+  applyWideBarOrder();
+
+  // Solo se arrastra desde el tirador, para no interferir con botones y campos
+  box.addEventListener('mousedown', (e) => {
+    const handle = e.target.closest('.bar-drag-handle');
+    if (handle) handle.closest('.wide-bar').draggable = true;
+  });
+  document.addEventListener('mouseup', () => {
+    box.querySelectorAll('.wide-bar[draggable="true"]').forEach((card) => {
+      if (card !== dragged) card.draggable = false;
+    });
+  });
+
+  box.addEventListener('dragstart', (e) => {
+    const card = e.target.closest && e.target.closest('.wide-bar');
+    if (!card || !card.draggable) return;
+    dragged = card;
+    card.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', card.dataset.barKey || '');
+  });
+
+  box.addEventListener('dragover', (e) => {
+    if (!dragged) return;
+    e.preventDefault();
+    const target = e.target.closest('.wide-bar');
+    if (!target || target === dragged) return;
+    const rect = target.getBoundingClientRect();
+    const before = e.clientY < rect.top + rect.height / 2;
+    box.insertBefore(dragged, before ? target : target.nextSibling);
+  });
+
+  box.addEventListener('drop', e => e.preventDefault());
+
+  box.addEventListener('dragend', () => {
+    if (!dragged) return;
+    dragged.classList.remove('dragging');
+    dragged.draggable = false;
+    dragged = null;
+    const order = Array.from(box.children).map(c => c.dataset.barKey).filter(Boolean);
+    localStorage.setItem('attlon_bars_order', JSON.stringify(order));
+  });
 }

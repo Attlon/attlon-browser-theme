@@ -1,0 +1,18 @@
+LOGO ATTLON — extraído de Attlon Workspace 1.14.0 (assets/logo/attlon-logo-color.svg y attlon-logo-negativo.svg)
+
+Colores
+  Verde Attlon   #09E36F  (símbolo)
+  Azul marino    #001B3E  (texto sobre fondo claro)
+  Blanco         #FFFFFF  (texto sobre fondo oscuro)
+
+svg/   (vectorial, se puede ampliar sin perder calidad)
+  attlon-logo-color.svg         símbolo verde + texto marino  -> fondos claros
+  attlon-logo-negativo.svg      símbolo verde + texto blanco  -> fondos oscuros
+  attlon-logo-mono-navy.svg     todo marino (impresión a una tinta)
+  attlon-logo-mono-blanco.svg   todo blanco (sobre fotos o fondos de color)
+  attlon-simbolo*.svg           solo el símbolo (verde, blanco, marino), lienzo cuadrado
+  attlon-wordmark-*.svg         solo el texto «Attlon®»
+
+png/   (fondo transparente) logos a 600, 1200 y 2400 px de ancho; símbolos a 256, 512 y 1024 px
+iconos/ icon16/32/48/128/256.png y favicon.ico hechos con el símbolo nuevo
+        (la extensión 1.14.0 sigue usando los iconos antiguos en assets/icons)

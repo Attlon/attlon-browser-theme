@@ -2,15 +2,30 @@
   "manifest_version": 3,
   "name": "Attlon Workspace & Dynamic Dashboard",
   "short_name": "Attlon",
-  "version": "1.5.0",
+  "version": "1.7.0",
   "description": "Espacio corporativo de Attlon: fondo dinámico, buscador Copilot, noticias PCI y herramientas de seguridad industrial.",
   "author": "Attlon Industrial Safety",
   "homepage_url": "https://attlon.com/",
   "chrome_url_overrides": {
     "newtab": "newtab/newtab.html"
   },
+  "background": {
+    "service_worker": "newtab/background.js"
+  },
+  "sandbox": {
+    "pages": [
+      "newtab/tool-sandbox.html"
+    ]
+  },
+  "content_security_policy": {
+    "sandbox": "sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; child-src 'self' blob: data:;"
+  },
   "permissions": [
-    "bookmarks"
+    "bookmarks",
+    "storage",
+    "unlimitedStorage",
+    "alarms",
+    "notifications"
   ],
   "host_permissions": [
     "https://api.open-meteo.com/*",
@@ -21,7 +36,10 @@
     "https://freeipapi.com/*",
     "https://news.google.com/*",
     "https://feeds.elpais.com/*",
-    "https://www.20minutos.es/*"
+    "https://www.20minutos.es/*",
+    "https://cottesgroup.sharepoint.com/*",
+    "https://feeds.meteoalarm.org/*",
+    "https://rss.app/*"
   ],
   "icons": {
     "16": "assets/icons/icon16.png",

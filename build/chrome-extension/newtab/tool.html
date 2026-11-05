@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Herramientas</title>
+  <link rel="icon" href="../assets/icons/icon32.png">
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: flex;
+      flex-direction: column;
+      background: #001B3E;
+      color: #F9F6E6;
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    .tool-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 16px;
+      font-size: 13px;
+      background: #3a2a00;
+      color: #ffe7a3;
+    }
+    .tool-bar[data-level="error"] { background: #4a0f14; color: #ffc9cf; }
+    .tool-bar[hidden], .tool-btn[hidden], .tool-frame[hidden] { display: none; }
+    .tool-btn {
+      margin-left: auto;
+      padding: 6px 12px;
+      border: 0;
+      border-radius: 6px;
+      background: #09E36F;
+      color: #001B3E;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tool-message {
+      margin: auto;
+      max-width: 480px;
+      padding: 24px;
+      text-align: center;
+      line-height: 1.5;
+    }
+    .tool-frame { flex: 1; width: 100%; border: 0; background: #fff; }
+  </style>
+</head>
+<body>
+  <div class="tool-bar" id="toolBar" hidden>
+    <span id="toolBarText"></span>
+    <button type="button" class="tool-btn" id="toolLoginBtn" hidden>Iniciar sesión</button>
+  </div>
+  <div class="tool-message" id="toolMessage">Cargando herramienta…</div>
+  <iframe class="tool-frame" id="toolFrame" title="Herramienta" hidden></iframe>
+
+  <script src="config.js"></script>
+  <script src="tools-launcher.js"></script>
+  <script src="tool.js"></script>
+</body>
+</html>

@@ -356,9 +356,34 @@
       </a>
     </section>
 
+    <!-- 5. Secciones de herramientas (Ingeniería, Comercial, CAE… · tools.json en SharePoint · tools-launcher.js) -->
+    <!-- Barras anchas reordenables (⠿): «Cottés Informa» + secciones de herramientas que añade tools-launcher.js -->
+    <!-- Avisos meteorológicos de AEMET de las zonas configuradas (alerts.js · background.js) -->
+    <section class="annc-pinned annc-pinned-global aemet-alerts" id="aemetAlerts" aria-label="Avisos meteorológicos de AEMET" aria-live="polite" hidden></section>
+
+    <!-- Avisos fijados de anuncios.json: se muestran aunque la barra «Cottés Informa» esté desactivada -->
+    <section class="annc-pinned annc-pinned-global" id="anncPinned" aria-label="Avisos importantes" hidden></section>
+
+    <section class="cottes-hubs" id="cottesHubs">
+      <div class="compact-widget-card wide-bar annc-bar" id="widgetCardAnnouncements" data-widget-key="announcements" data-bar-key="announcements">
+        <div class="widget-header hub-header">
+          <span class="widget-drag-handle bar-drag-handle" title="Arrastra para mover esta barra">⠿</span>
+          <span class="widget-title-static"><span class="hub-icon">📣</span> Cottés Informa</span>
+          <div class="widget-header-actions cottes-tools-actions">
+            <button type="button" class="cottes-tools-btn cottes-tools-btn-primary" id="anncLoginBtn" hidden>Iniciar sesión</button>
+            <button type="button" class="cottes-tools-btn annc-li-btn" id="anncLinkedinBtn" title="Publicaciones de Attlon en LinkedIn">LinkedIn ↗</button>
+            <button type="button" class="cottes-tools-btn" id="anncAllBtn" title="Abrir todas las noticias en SharePoint">Ver todas ↗</button>
+            <button class="widget-hide-btn" data-widget-key="announcements" title="Ocultar widget">✕</button>
+          </div>
+        </div>
+        <div class="cottes-tools-status" id="anncStatus" hidden></div>
+        <div class="annc-list" id="anncList"></div>
+      </div>
+    </section>
+
     <!-- 5. Fila Modular de Widgets Compactos (Clima, Calidad del Aire, Divisas, Tareas, Hidráulica y Conversor) -->
     <section class="compact-widgets-dock" id="compactWidgetsDock">
-      
+
       <!-- Widget 1: El Tiempo en Vivo (Rediseñado Compacto y Elegante) -->
       <div class="compact-widget-card" id="widgetCardWeather" data-widget-key="weather" draggable="true">
         <div class="widget-header">
@@ -475,7 +500,7 @@
         </div>
       </div>
 
-      <!-- Widget 5: Calculadora Hidráulica PCI (Q = K · √P) -->
+      <!-- Widget 5: Calculadora Hidráulica PCI (Q = K · √P y P = (Q/K)²) -->
       <div class="compact-widget-card" id="widgetCardHydraulic" data-widget-key="hydraulic" draggable="true">
         <div class="widget-header">
           <span class="widget-drag-handle" title="Arrastra para reordenar este widget en cualquier dirección">⠿</span>
@@ -483,64 +508,88 @@
             <span style="color:#EF4444;">🧯</span> Hidráulica PCI
           </span>
           <div class="widget-header-actions">
-            <span class="badge-pill-formula">Q=K·√P</span>
+            <span class="badge-pill-formula" id="pciFormulaBadge">Q=K·√P</span>
             <button class="widget-hide-btn" data-widget-key="hydraulic" title="Ocultar widget">✕</button>
           </div>
         </div>
         <div class="compact-card-body pci-card-body">
-          <div class="pci-ctrl-group">
-            <div class="pci-ctrl-field" style="flex:1;">
-              <label for="pciPresetSelect" class="pci-label">Tipo/K:</label>
-              <select id="pciPresetSelect" class="pci-select">
-                <option value="57">K-57 (Residencial)</option>
-                <option value="80" selected>K-80 (Estándar 1/2")</option>
-                <option value="115">K-115 (Gran Caudal 3/4")</option>
-                <option value="160">K-160 (Almacén)</option>
-                <option value="200">K-200 (Gran Gálibo)</option>
-                <option value="242">K-242 (ESFR Supresión)</option>
-                <option value="360">K-360 (ESFR Altura)</option>
-                <option value="280">K-280 (CMSA Gota)</option>
-                <option value="42">BIE 25mm (K=42)</option>
-                <option value="85">BIE 45mm (K=85)</option>
-                <option value="150">Monitor Cañón (K=150)</option>
-                <option value="30">Cortina Diluvio (K=30)</option>
-                <option value="custom">K Manual...</option>
-              </select>
-            </div>
-            <div class="pci-ctrl-field" id="pciCustomKField" style="display:none;">
+          <div class="pci-seg" role="tablist" aria-label="Magnitud a calcular">
+            <button type="button" class="pci-seg-btn active" data-hyd-mode="flow" role="tab" aria-selected="true">Caudal</button>
+            <button type="button" class="pci-seg-btn" data-hyd-mode="press" role="tab" aria-selected="false">Presión</button>
+          </div>
+          <div class="pci-ctrl-field">
+            <label for="pciPresetSelect" class="pci-label">Tipo · K métrico · K US</label>
+            <select id="pciPresetSelect" class="pci-select pci-select-full">
+              <optgroup label="Rociadores">
+                <option value="57">K-57 · K4.0 · Residencial</option>
+                <option value="80" selected>K-80 · K5.6 · Estándar ½"</option>
+                <option value="115">K-115 · K8.0 · Gran caudal ¾"</option>
+                <option value="161">K-161 · K11.2 · Almacén</option>
+                <option value="202">K-202 · K14.0 · ESFR / CMSA</option>
+                <option value="242">K-242 · K16.8 · ESFR</option>
+                <option value="282">K-282 · K19.6 · CMSA</option>
+                <option value="363">K-363 · K25.2 · ESFR altura</option>
+              </optgroup>
+              <optgroup label="BIE y otros">
+                <option value="42" data-kind="bie">BIE 25 mm · K-42 · K2.9</option>
+                <option value="85" data-kind="bie">BIE 45 mm · K-85 · K5.9</option>
+                <option value="150">Monitor · K-150 · K10.4</option>
+                <option value="30">Boquilla diluvio · K-30 · K2.1</option>
+              </optgroup>
+              <option value="custom">K manual…</option>
+            </select>
+          </div>
+          <div class="pci-ctrl-group" id="pciCustomKField" hidden>
+            <div class="pci-ctrl-field">
               <label for="pciCustomKInput" class="pci-label">K:</label>
-              <input type="number" id="pciCustomKInput" value="80" min="1" max="1000" class="pci-num-input" style="width:44px;">
+              <input type="number" id="pciCustomKInput" value="80" min="0.1" max="1000" step="0.1" class="pci-num-input" style="width:56px;">
             </div>
             <div class="pci-ctrl-field">
-              <label for="pciPressureInput" class="pci-label">P (bar):</label>
-              <input type="number" id="pciPressureInput" value="3.5" min="0.1" max="25" step="0.1" class="pci-num-input" style="width:46px;">
-            </div>
-            <div class="pci-ctrl-field">
-              <label for="pciCountSelect" class="pci-label">Uds:</label>
-              <select id="pciCountSelect" class="pci-select" style="width:44px;">
-                <option value="1" selected>1</option>
-                <option value="4">4</option>
-                <option value="8">8</option>
-                <option value="12">12</option>
-                <option value="18">18</option>
+              <label for="pciCustomKUnit" class="pci-label">Sistema:</label>
+              <select id="pciCustomKUnit" class="pci-select">
+                <option value="metric" selected>l/min/√bar</option>
+                <option value="us">gpm/√psi</option>
               </select>
+            </div>
+          </div>
+          <div class="pci-ctrl-group">
+            <div class="pci-ctrl-field">
+              <label for="pciInputValue" class="pci-label" id="pciInputLabel">P:</label>
+              <input type="number" id="pciInputValue" value="3.5" min="0.01" step="0.1" class="pci-num-input" style="width:52px;">
+            </div>
+            <div class="pci-ctrl-field">
+              <label for="pciInputUnit" class="pci-label">Unidad:</label>
+              <select id="pciInputUnit" class="pci-select"></select>
+            </div>
+            <div class="pci-ctrl-field">
+              <label for="pciCountInput" class="pci-label">Uds:</label>
+              <input type="number" id="pciCountInput" value="1" min="1" max="999" step="1" class="pci-num-input" style="width:40px;">
             </div>
           </div>
           <div class="pci-output-box">
             <div class="pci-output-main">
-              <span class="pci-output-val" id="pciFlowResultLpm">149.7</span>
-              <span class="pci-output-unit">l/min</span>
+              <span class="pci-output-val" id="pciResultMain">149,7</span>
+              <span class="pci-output-unit" id="pciResultUnit">l/min</span>
             </div>
-            <span class="pci-output-sub" id="pciFlowResultM3h">8.98 m³/h</span>
+            <span class="pci-output-sub" id="pciResultSub">8,98 m³/h</span>
           </div>
-          <div class="pci-compliance-tag" id="pciComplianceTag">✓ Conforme UNE-EN 12845 · Reserva 60m: 9.0 m³</div>
+          <span class="pci-output-detail" id="pciResultDetail">39,5 gpm · K5.6 US</span>
+          <div class="pci-compliance-tag" id="pciComplianceTag">✓ Presión dentro de rango</div>
         </div>
         <div class="compact-card-footer">
-          <span class="compact-safe-note" id="pciHydraulicNote">UNE 23500 · Autonomía 60 min</span>
+          <span class="compact-safe-note">
+            Reserva
+            <select id="pciAutonomySelect" class="pci-inline-select" title="Autonomía del abastecimiento">
+              <option value="30">30 min (RL)</option>
+              <option value="60" selected>60 min (RO)</option>
+              <option value="90">90 min (RE)</option>
+            </select>
+            <strong id="pciReserveResult">9,0 m³</strong>
+          </span>
         </div>
       </div>
 
-      <!-- Widget 6: Conversor Técnico de Unidades PCI -->
+      <!-- Widget 6: Conversor Técnico de Unidades PCI (tabla de unidades en newtab.js) -->
       <div class="compact-widget-card" id="widgetCardConverter" data-widget-key="converter" draggable="true">
         <div class="widget-header">
           <span class="widget-drag-handle" title="Arrastra para reordenar este widget en cualquier dirección">⠿</span>
@@ -548,189 +597,68 @@
             <span style="color:#09E36F;">📐</span> Conversor
           </span>
           <div class="widget-header-actions">
-            <select id="pciConvModeSelect" class="pci-conv-mode-select" title="Modo de conversión">
-              <option value="press" selected>Presión</option>
-              <option value="flow">Caudal</option>
-              <option value="mass">Masa / Peso (kg, lb, oz)</option>
-              <option value="length">Longitud / Dist. (m, yd, ft)</option>
-              <option value="vol">Volumen / Tanque (L, m³, gal)</option>
-              <option value="temp">Temperatura</option>
-              <option value="density">Densidad PCI</option>
-              <option value="power">Potencia / Calor</option>
-              <option value="pipe">Tubería</option>
-            </select>
             <button class="widget-hide-btn" data-widget-key="converter" title="Ocultar widget">✕</button>
           </div>
         </div>
         <div class="compact-card-body pci-conv-body">
-          <!-- Modo Presión -->
-          <div class="pci-conv-panel" id="pciPanelPress">
+          <select id="pciConvModeSelect" class="pci-conv-mode-select" title="Magnitud a convertir">
+            <option value="press" selected>Presión</option>
+            <option value="flow">Caudal</option>
+            <option value="kfactor">Factor K (métrico ↔ US)</option>
+            <option value="density">Densidad de descarga</option>
+            <option value="temp">Temperatura · bulbo</option>
+            <option value="vol">Volumen / depósito</option>
+            <option value="mass">Masa / agente</option>
+            <option value="length">Longitud / distancia</option>
+            <option value="area">Superficie</option>
+            <option value="power">Potencia / calor</option>
+          </select>
+
+          <!-- Conversión genérica -->
+          <div class="pci-conv-panel" id="pciConvPanel">
             <div class="pci-conv-input-row">
-              <input type="number" id="pciPressValInput" value="3.5" min="0.01" step="0.5" class="pci-conv-input">
-              <select id="pciPressUnitSelect" class="pci-conv-unit">
-                <option value="bar" selected>bar</option>
-                <option value="psi">psi</option>
-                <option value="mca">m.c.a.</option>
-                <option value="kpa">kPa</option>
-              </select>
+              <input type="number" id="pciConvValInput" value="3.5" step="any" class="pci-conv-input" aria-label="Valor">
+              <select id="pciConvUnitSelect" class="pci-conv-unit" aria-label="Unidad"></select>
             </div>
-            <div class="pci-conv-results" id="pciPressResults">
-              <span class="conv-tag">50.8 psi</span>
-              <span class="conv-tag">35.7 mca</span>
-              <span class="conv-tag">350 kPa</span>
-            </div>
+            <div class="pci-conv-results" id="pciConvResults"></div>
           </div>
 
-          <!-- Modo Caudal -->
-          <div class="pci-conv-panel" id="pciPanelFlow" style="display:none;">
-            <div class="pci-conv-input-row">
-              <input type="number" id="pciFlowValInput" value="100" min="1" step="10" class="pci-conv-input">
-              <select id="pciFlowUnitSelect" class="pci-conv-unit">
-                <option value="lpm" selected>l/min</option>
-                <option value="m3h">m³/h</option>
-                <option value="gpm">GPM</option>
-              </select>
-            </div>
-            <div class="pci-conv-results" id="pciFlowResults">
-              <span class="conv-tag">6.00 m³/h</span>
-              <span class="conv-tag">26.4 GPM</span>
-            </div>
-          </div>
-
-          <!-- Modo Masa / Peso (kg, lb, oz, t, g) -->
-          <div class="pci-conv-panel" id="pciPanelMass" style="display:none;">
-            <div class="pci-conv-input-row">
-              <input type="number" id="pciMassValInput" value="6" min="0.01" step="1" class="pci-conv-input">
-              <select id="pciMassUnitSelect" class="pci-conv-unit">
-                <option value="kg" selected>kg</option>
-                <option value="lb">lb (libras)</option>
-                <option value="oz">oz (onzas)</option>
-                <option value="t">t (tonelada)</option>
-                <option value="g">g (gramos)</option>
-              </select>
-            </div>
-            <div class="pci-conv-results" id="pciMassResults">
-              <span class="conv-tag">13.23 lb</span>
-              <span class="conv-tag">211.6 oz</span>
-              <span class="conv-tag">6,000 g</span>
-              <span class="conv-tag conv-highlight" id="pciMassBadge">Extintor ABC estándar (6 kg)</span>
-            </div>
-          </div>
-
-          <!-- Modo Longitud / Recorrido de Evacuación y Extintores -->
-          <div class="pci-conv-panel" id="pciPanelLength" style="display:none;">
-            <div class="pci-conv-input-row">
-              <input type="number" id="pciLengthValInput" value="15" min="0.1" step="1" class="pci-conv-input">
-              <select id="pciLengthUnitSelect" class="pci-conv-unit">
-                <option value="m" selected>m</option>
-                <option value="yd">yd (yardas)</option>
-                <option value="ft">ft (pies)</option>
-                <option value="in">in (pulg.)</option>
-                <option value="cm">cm</option>
-                <option value="mm">mm</option>
-              </select>
-            </div>
-            <div class="pci-conv-results" id="pciLengthResults">
-              <span class="conv-tag">16.4 yd</span>
-              <span class="conv-tag">49.2 ft</span>
-              <span class="conv-tag">590.6 in</span>
-              <span class="conv-tag conv-highlight">Máx. Extintor (15m)</span>
-            </div>
-          </div>
-
-          <!-- Modo Volumen / Depósito PCI (L, m³, gal, ft³) -->
-          <div class="pci-conv-panel" id="pciPanelVol" style="display:none;">
-            <div class="pci-conv-input-row">
-              <input type="number" id="pciVolValInput" value="1000" min="0.1" step="100" class="pci-conv-input">
-              <select id="pciVolUnitSelect" class="pci-conv-unit">
-                <option value="l" selected>L (litros)</option>
-                <option value="m3">m³</option>
-                <option value="gal">gal (US)</option>
-                <option value="ft3">ft³ (cu ft)</option>
-              </select>
-            </div>
-            <div class="pci-conv-results" id="pciVolResults">
-              <span class="conv-tag">1.00 m³</span>
-              <span class="conv-tag">264.2 gal</span>
-              <span class="conv-tag">35.3 ft³</span>
-              <span class="conv-tag conv-highlight" id="pciVolBadge">Depósito PCI / Reserva</span>
-            </div>
-          </div>
-
-          <!-- Modo Temperatura con Código de Bulbos de Rociadores -->
-          <div class="pci-conv-panel" id="pciPanelTemp" style="display:none;">
-            <div class="pci-conv-input-row">
-              <input type="number" id="pciTempValInput" value="68" step="1" class="pci-conv-input">
-              <select id="pciTempUnitSelect" class="pci-conv-unit">
-                <option value="c" selected>°C</option>
-                <option value="f">°F</option>
-                <option value="k">K</option>
-              </select>
-            </div>
-            <div class="pci-conv-results" id="pciTempResults">
-              <span class="conv-tag">154.4 °F</span>
-              <span class="conv-tag">341.2 K</span>
-              <span class="conv-tag conv-highlight" id="pciTempBulbBadge">🔴 Bulbo Rojo estándar</span>
-            </div>
-          </div>
-
-          <!-- Modo Densidad de Descarga PCI (UNE-EN 12845 / NFPA 13) -->
-          <div class="pci-conv-panel" id="pciPanelDensity" style="display:none;">
-            <div class="pci-conv-input-row">
-              <input type="number" id="pciDensityValInput" value="5.0" min="0.1" step="0.5" class="pci-conv-input">
-              <select id="pciDensityUnitSelect" class="pci-conv-unit">
-                <option value="mmmin" selected>mm/min</option>
-                <option value="gpmft2">gpm/ft²</option>
-              </select>
-            </div>
-            <div class="pci-conv-results" id="pciDensityResults">
-              <span class="conv-tag">0.123 gpm/ft²</span>
-              <span class="conv-tag conv-highlight">Riesgo Ordinario (RO)</span>
-            </div>
-          </div>
-
-          <!-- Modo Potencia / Carga Térmica de Fuego (kW, MW, BTU/h, kcal/h) -->
-          <div class="pci-conv-panel" id="pciPanelPower" style="display:none;">
-            <div class="pci-conv-input-row">
-              <input type="number" id="pciPowerValInput" value="1000" min="1" step="50" class="pci-conv-input">
-              <select id="pciPowerUnitSelect" class="pci-conv-unit">
-                <option value="kw" selected>kW</option>
-                <option value="mw">MW</option>
-                <option value="btuh">BTU/h</option>
-                <option value="kcalh">kcal/h</option>
-              </select>
-            </div>
-            <div class="pci-conv-results" id="pciPowerResults">
-              <span class="conv-tag">1.00 MW</span>
-              <span class="conv-tag">3.41M BTU/h</span>
-              <span class="conv-tag">860k kcal/h</span>
-            </div>
-          </div>
-
-          <!-- Modo Tubería -->
-          <div class="pci-conv-panel" id="pciPanelPipe" style="display:none;">
-            <div class="pci-conv-input-row">
-              <select id="pciPipeSelect" class="pci-pipe-select">
-                <option value="1">1" (DN25)</option>
-                <option value="1.25">1¼" (DN32)</option>
-                <option value="1.5">1½" (DN40)</option>
-                <option value="2" selected>2" (DN50)</option>
-                <option value="2.5">2½" (DN65)</option>
-                <option value="3">3" (DN80)</option>
-                <option value="4">4" (DN100)</option>
-                <option value="6">6" (DN150)</option>
-                <option value="8">8" (DN200)</option>
-              </select>
-            </div>
-            <div class="pci-pipe-details" id="pciPipeDetails">
-              <span>Ext: <strong>60.3 mm</strong></span>
-              <span>•</span>
-              <span>Paso: <strong>52.5 mm</strong></span>
-            </div>
-          </div>
         </div>
         <div class="compact-card-footer">
-          <span class="compact-safe-note" id="pciConvFooterNote">UNE-EN 12845 · RIPCI</span>
+          <span class="compact-safe-note" id="pciConvFooterNote">Clic en un valor para copiarlo</span>
+        </div>
+      </div>
+
+      <!-- Widget 6.B: Clasificación de rociadores por color de bulbo (EN 12259-1 · NFPA 13) -->
+      <div class="compact-widget-card" id="widgetCardBulb" data-widget-key="bulb" draggable="true">
+        <div class="widget-header">
+          <span class="widget-drag-handle" title="Arrastra para reordenar este widget en cualquier dirección">⠿</span>
+          <span class="widget-title-static">
+            <span style="color:#F97316;">🌡️</span> Bulbo rociador
+          </span>
+          <div class="widget-header-actions">
+            <span class="badge-pill-formula">EN 12259-1</span>
+            <button class="widget-hide-btn" data-widget-key="bulb" title="Ocultar widget">✕</button>
+          </div>
+        </div>
+        <div class="compact-card-body pci-card-body">
+          <div class="bulb-swatches" id="bulbSwatches" role="radiogroup" aria-label="Color del bulbo"></div>
+          <div class="pci-output-box">
+            <div class="pci-output-main">
+              <span class="pci-output-val bulb-temp-val" id="bulbTempResult">68</span>
+              <span class="pci-output-unit">°C</span>
+            </div>
+            <span class="pci-output-sub" id="bulbTempF">155 °F</span>
+          </div>
+          <div class="bulb-info" id="bulbInfo"></div>
+          <div class="pci-ctrl-group bulb-ambient-row">
+            <label for="bulbAmbientInput" class="pci-label">T. ambiente máx. (°C):</label>
+            <input type="number" id="bulbAmbientInput" placeholder="—" min="-20" max="320" step="1" class="pci-num-input" style="width:48px;">
+          </div>
+          <div class="pci-compliance-tag" id="bulbAmbientTag">Indica la T. ambiente para recomendar bulbo</div>
+        </div>
+        <div class="compact-card-footer">
+          <span class="compact-safe-note">Nominal ≥ T. ambiente + 30 °C (EN 12845)</span>
         </div>
       </div>
 
@@ -787,6 +715,387 @@
         </div>
       </div>
 
+      <!-- Widget 8.B: Velocidad del agua en tubería por norma y schedule (UNE 23500 · pipe-catalog.js) -->
+      <div class="compact-widget-card" id="widgetCardPipeVelocity" data-widget-key="pipeVelocity" draggable="true">
+        <div class="widget-header">
+          <span class="widget-drag-handle" title="Arrastra para reordenar este widget en cualquier dirección">⠿</span>
+          <span class="widget-title-static">
+            <span style="color:#22D3EE;">🚰</span> Velocidad tubería
+          </span>
+          <div class="widget-header-actions">
+            <span class="badge-pill-formula">UNE 23500</span>
+            <button class="widget-hide-btn" data-widget-key="pipeVelocity" title="Ocultar widget">✕</button>
+          </div>
+        </div>
+        <div class="compact-card-body pci-card-body">
+          <div class="pci-seg" role="tablist" aria-label="Diámetro">
+            <button type="button" class="pci-seg-btn active" data-pv-mode="catalog" role="tab" aria-selected="true" title="Diámetro interior del catálogo de la norma">Catálogo</button>
+            <button type="button" class="pci-seg-btn" data-pv-mode="search" role="tab" aria-selected="false" title="Buscar el menor DN que no supere una velocidad máxima">Buscar DN</button>
+            <button type="button" class="pci-seg-btn" data-pv-mode="manual" role="tab" aria-selected="false" title="Diámetro interior manual (tubería no listada)">Ø manual</button>
+          </div>
+          <select id="pvNormSelect" class="pci-select pci-select-full" aria-label="Tipo de tubería / norma"></select>
+          <select id="pvEntrySelect" class="pci-select pci-select-full" aria-label="Diámetro nominal / schedule"></select>
+          <div class="pci-ctrl-group">
+            <div class="pci-ctrl-field">
+              <label for="pvFlowInput" class="pci-label">Caudal (Q):</label>
+              <input type="number" id="pvFlowInput" value="500" min="0" step="10" class="pci-num-input">
+            </div>
+            <div class="pci-ctrl-field">
+              <label for="pvFlowUnit" class="pci-label">Unidad:</label>
+              <select id="pvFlowUnit" class="pci-select">
+                <option value="lmin" selected>l/min</option>
+                <option value="ls">l/s</option>
+                <option value="m3h">m³/h</option>
+              </select>
+            </div>
+            <div class="pci-ctrl-field" id="pvManualField" hidden>
+              <label for="pvManualInput" class="pci-label">Ø int. (mm):</label>
+              <input type="number" id="pvManualInput" value="50" min="1" step="0.1" class="pci-num-input">
+            </div>
+            <div class="pci-ctrl-field" id="pvMaxField" hidden>
+              <label for="pvMaxInput" class="pci-label">v máx. (m/s):</label>
+              <input type="number" id="pvMaxInput" value="6" min="0.1" step="0.1" class="pci-num-input">
+            </div>
+          </div>
+          <div class="pci-output-box">
+            <div class="pci-output-main">
+              <span class="pci-output-val" id="pvVelocityResult">—</span>
+              <span class="pci-output-unit">m/s</span>
+            </div>
+            <span class="pci-output-sub" id="pvVelocitySub"></span>
+          </div>
+          <div class="pci-conv-results" id="pvDetails"></div>
+          <div class="pci-compliance-tag" id="pvStatusTag"></div>
+        </div>
+        <div class="compact-card-footer">
+          <span class="compact-safe-note" id="pvNote">v = 21,22·Q / d² (Q l/min, d mm) = 4·Q / (π·D²)</span>
+        </div>
+      </div>
+
+      <!-- Widget 9: Pérdida de carga en tubería (Hazen-Williams · EN 12845) -->
+      <div class="compact-widget-card" id="widgetCardFriction" data-widget-key="friction" draggable="true">
+        <div class="widget-header">
+          <span class="widget-drag-handle" title="Arrastra para reordenar este widget en cualquier dirección">⠿</span>
+          <span class="widget-title-static">
+            <span style="color:#38BDF8;">📉</span> Pérdida de carga
+          </span>
+          <div class="widget-header-actions">
+            <span class="badge-pill-formula">H-W</span>
+            <button class="widget-hide-btn" data-widget-key="friction" title="Ocultar widget">✕</button>
+          </div>
+        </div>
+        <div class="compact-card-body pci-card-body">
+          <div class="pci-ctrl-group">
+            <div class="pci-ctrl-field">
+              <label for="fricFlowInput" class="pci-label">Q (l/min):</label>
+              <input type="number" id="fricFlowInput" value="500" min="1" step="10" class="pci-num-input" style="width:52px;">
+            </div>
+            <div class="pci-ctrl-field pci-grow">
+              <label for="fricPipeSelect" class="pci-label">Diámetro:</label>
+              <select id="fricPipeSelect" class="pci-select pci-select-full"></select>
+            </div>
+          </div>
+          <div class="pci-ctrl-group">
+            <div class="pci-ctrl-field">
+              <label for="fricLengthInput" class="pci-label">L (m):</label>
+              <input type="number" id="fricLengthInput" value="50" min="0" step="1" class="pci-num-input" style="width:42px;">
+            </div>
+            <div class="pci-ctrl-field">
+              <label for="fricEqInput" class="pci-label" title="Longitud equivalente de accesorios y válvulas">L. eq. (m):</label>
+              <input type="number" id="fricEqInput" value="10" min="0" step="1" class="pci-num-input" style="width:42px;">
+            </div>
+            <div class="pci-ctrl-field">
+              <label for="fricHeightInput" class="pci-label" title="Desnivel: positivo si el punto final está más alto">Δz (m):</label>
+              <input type="number" id="fricHeightInput" value="0" step="0.5" class="pci-num-input" style="width:42px;">
+            </div>
+          </div>
+          <select id="fricMaterialSelect" class="pci-select pci-select-full" aria-label="Material (coeficiente C)">
+            <option value="120" selected>Acero negro / galvanizado · C 120</option>
+            <option value="100">Fundición · C 100</option>
+            <option value="110">Fundición dúctil · C 110</option>
+            <option value="130">Revestido de cemento · C 130</option>
+            <option value="140">Cobre / acero inoxidable · C 140</option>
+            <option value="150">CPVC / PE · C 150</option>
+          </select>
+          <div class="pci-output-box">
+            <div class="pci-output-main">
+              <span class="pci-output-val" id="fricTotalResult">—</span>
+              <span class="pci-output-unit">bar</span>
+            </div>
+            <span class="pci-output-sub" id="fricTotalSub"></span>
+          </div>
+          <div class="pci-conv-results" id="fricDetails"></div>
+          <div class="pci-compliance-tag" id="fricVelocityTag"></div>
+        </div>
+        <div class="compact-card-footer">
+          <span class="compact-safe-note">p = 6,05·10⁵·Q¹·⁸⁵ / (C¹·⁸⁵·d⁴·⁸⁷)</span>
+        </div>
+      </div>
+
+      <!-- Widget 10: Diseño de rociadores por clase de riesgo (EN 12845) -->
+      <div class="compact-widget-card" id="widgetCardSprinklerDesign" data-widget-key="sprinklerDesign" draggable="true">
+        <div class="widget-header">
+          <span class="widget-drag-handle" title="Arrastra para reordenar este widget en cualquier dirección">⠿</span>
+          <span class="widget-title-static">
+            <span style="color:#22D3EE;">💧</span> Diseño rociadores
+          </span>
+          <div class="widget-header-actions">
+            <span class="badge-pill-formula">EN 12845</span>
+            <button class="widget-hide-btn" data-widget-key="sprinklerDesign" title="Ocultar widget">✕</button>
+          </div>
+        </div>
+        <div class="compact-card-body pci-card-body">
+          <div class="pci-ctrl-group">
+            <div class="pci-ctrl-field pci-grow">
+              <label for="sprHazardSelect" class="pci-label">Clase de riesgo:</label>
+              <select id="sprHazardSelect" class="pci-select pci-select-full">
+                <option value="LH">RL · Ligero</option>
+                <option value="OH1">RO1 · Ordinario 1</option>
+                <option value="OH2" selected>RO2 · Ordinario 2</option>
+                <option value="OH3">RO3 · Ordinario 3</option>
+                <option value="OH4">RO4 · Ordinario 4</option>
+                <option value="HHP1">REP1 · Extra proceso 1</option>
+                <option value="HHP2">REP2 · Extra proceso 2</option>
+                <option value="HHP3">REP3 · Extra proceso 3</option>
+              </select>
+            </div>
+            <div class="pci-ctrl-field">
+              <label for="sprKSelect" class="pci-label">K:</label>
+              <select id="sprKSelect" class="pci-select">
+                <option value="57">57</option>
+                <option value="80" selected>80</option>
+                <option value="115">115</option>
+                <option value="161">161</option>
+              </select>
+            </div>
+          </div>
+          <div class="pci-seg" role="tablist" aria-label="Tipo de sistema">
+            <button type="button" class="pci-seg-btn active" data-spr-system="wet" role="tab" aria-selected="true">Mojado / preacción</button>
+            <button type="button" class="pci-seg-btn" data-spr-system="dry" role="tab" aria-selected="false">Seco / alterno</button>
+          </div>
+          <div class="pci-output-box">
+            <div class="pci-output-main">
+              <span class="pci-output-val" id="sprFlowResult">—</span>
+              <span class="pci-output-unit">l/min</span>
+            </div>
+            <span class="pci-output-sub" id="sprPressureResult"></span>
+          </div>
+          <div class="pci-conv-results" id="sprDetails"></div>
+          <div class="pci-compliance-tag" id="sprReserveTag"></div>
+        </div>
+        <div class="compact-card-footer">
+          <span class="compact-safe-note">Estimación sin pérdidas de carga</span>
+        </div>
+      </div>
+
+      <!-- Widget 11: Bomba contra incendios (UNE 23500 · NFPA 20) -->
+      <div class="compact-widget-card" id="widgetCardPump" data-widget-key="pump" draggable="true">
+        <div class="widget-header">
+          <span class="widget-drag-handle" title="Arrastra para reordenar este widget en cualquier dirección">⠿</span>
+          <span class="widget-title-static">
+            <span style="color:#A78BFA;">⚙️</span> Bomba PCI
+          </span>
+          <div class="widget-header-actions">
+            <button class="widget-hide-btn" data-widget-key="pump" title="Ocultar widget">✕</button>
+          </div>
+        </div>
+        <div class="compact-card-body pci-card-body">
+          <div class="pci-seg" role="tablist" aria-label="Norma">
+            <button type="button" class="pci-seg-btn active" data-pump-std="une" role="tab" aria-selected="true">UNE 23500</button>
+            <button type="button" class="pci-seg-btn" data-pump-std="nfpa" role="tab" aria-selected="false">NFPA 20</button>
+          </div>
+          <div class="pci-ctrl-group">
+            <div class="pci-ctrl-field">
+              <label for="pumpFlowInput" class="pci-label">Q nom. (l/min):</label>
+              <input type="number" id="pumpFlowInput" value="2000" min="1" step="50" class="pci-num-input" style="width:56px;">
+            </div>
+            <div class="pci-ctrl-field">
+              <label for="pumpPressureInput" class="pci-label">P nom. (bar):</label>
+              <input type="number" id="pumpPressureInput" value="8" min="0.1" step="0.5" class="pci-num-input" style="width:44px;">
+            </div>
+            <div class="pci-ctrl-field">
+              <label for="pumpEffInput" class="pci-label">η (%):</label>
+              <input type="number" id="pumpEffInput" value="70" min="20" max="95" step="1" class="pci-num-input" style="width:38px;">
+            </div>
+          </div>
+          <div class="pci-output-box">
+            <div class="pci-output-main">
+              <span class="pci-output-val" id="pumpMotorResult">—</span>
+              <span class="pci-output-unit">kW motor</span>
+            </div>
+            <span class="pci-output-sub" id="pumpPowerSub"></span>
+          </div>
+          <div class="pci-conv-results" id="pumpPoints"></div>
+        </div>
+        <div class="compact-card-footer">
+          <span class="compact-safe-note" id="pumpNote">Puntos mínimos de la curva de la bomba</span>
+        </div>
+      </div>
+
+      <!-- Widget 12: Detección de incendios (UNE 23007-14 · RIPCI) -->
+      <div class="compact-widget-card" id="widgetCardDetection" data-widget-key="detection" draggable="true">
+        <div class="widget-header">
+          <span class="widget-drag-handle" title="Arrastra para reordenar este widget en cualquier dirección">⠿</span>
+          <span class="widget-title-static">
+            <span style="color:#FBBF24;">🔔</span> Detección
+          </span>
+          <div class="widget-header-actions">
+            <span class="badge-pill-formula">UNE 23007-14</span>
+            <button class="widget-hide-btn" data-widget-key="detection" title="Ocultar widget">✕</button>
+          </div>
+        </div>
+        <div class="compact-card-body pci-card-body">
+          <div class="pci-seg" role="tablist" aria-label="Tipo de detector">
+            <button type="button" class="pci-seg-btn active" data-det-type="smoke" role="tab" aria-selected="true">Humo (óptico)</button>
+            <button type="button" class="pci-seg-btn" data-det-type="heat" role="tab" aria-selected="false">Térmico</button>
+          </div>
+          <div class="pci-ctrl-group">
+            <div class="pci-ctrl-field">
+              <label for="detAreaInput" class="pci-label">Superficie (m²):</label>
+              <input type="number" id="detAreaInput" value="400" min="1" step="10" class="pci-num-input" style="width:56px;">
+            </div>
+            <div class="pci-ctrl-field">
+              <label for="detHeightInput" class="pci-label">Altura (m):</label>
+              <input type="number" id="detHeightInput" value="4" min="1" step="0.5" class="pci-num-input" style="width:44px;">
+            </div>
+          </div>
+          <div class="pci-output-box">
+            <div class="pci-output-main">
+              <span class="pci-output-val" id="detCountResult">—</span>
+              <span class="pci-output-unit">detectores mín.</span>
+            </div>
+            <span class="pci-output-sub" id="detCoverageSub"></span>
+          </div>
+          <span class="pci-output-detail">Pulsadores: recorrido máx. 25 m hasta uno (RIPCI)</span>
+          <div class="pci-compliance-tag" id="detHeightTag"></div>
+        </div>
+        <div class="compact-card-footer">
+          <span class="compact-safe-note">Techo plano (≤ 20°) · orientativo</span>
+        </div>
+      </div>
+
+      <!-- Widget 13: Extinción por agente gaseoso (ISO 14520 · NFPA 2001 · NFPA 12) -->
+      <div class="compact-widget-card" id="widgetCardGas" data-widget-key="gas" draggable="true">
+        <div class="widget-header">
+          <span class="widget-drag-handle" title="Arrastra para reordenar este widget en cualquier dirección">⠿</span>
+          <span class="widget-title-static">
+            <span style="color:#94A3B8;">🫧</span> Agente gaseoso
+          </span>
+          <div class="widget-header-actions">
+            <span class="badge-pill-formula">ISO 14520</span>
+            <button class="widget-hide-btn" data-widget-key="gas" title="Ocultar widget">✕</button>
+          </div>
+        </div>
+        <div class="compact-card-body pci-card-body">
+          <select id="gasAgentSelect" class="pci-select pci-select-full" aria-label="Agente extintor">
+            <option value="hfc227" selected>HFC-227ea (FM-200)</option>
+            <option value="fk5112">FK-5-1-12 (Novec 1230)</option>
+            <option value="ig541">IG-541 (Inergen)</option>
+            <option value="co2">CO2 · NFPA 12</option>
+          </select>
+          <div class="pci-ctrl-group">
+            <div class="pci-ctrl-field">
+              <label for="gasLengthInput" class="pci-label">Largo (m):</label>
+              <input type="number" id="gasLengthInput" value="6" min="0.1" step="0.5" class="pci-num-input" style="width:40px;">
+            </div>
+            <div class="pci-ctrl-field">
+              <label for="gasWidthInput" class="pci-label">Ancho (m):</label>
+              <input type="number" id="gasWidthInput" value="5" min="0.1" step="0.5" class="pci-num-input" style="width:40px;">
+            </div>
+            <div class="pci-ctrl-field">
+              <label for="gasHeightInput" class="pci-label">Alto (m):</label>
+              <input type="number" id="gasHeightInput" value="3" min="0.1" step="0.1" class="pci-num-input" style="width:40px;">
+            </div>
+          </div>
+          <div class="pci-ctrl-group">
+            <div class="pci-ctrl-field" id="gasConcField">
+              <label for="gasConcInput" class="pci-label">C diseño (%):</label>
+              <input type="number" id="gasConcInput" value="7.9" min="1" max="80" step="0.1" class="pci-num-input" style="width:44px;">
+            </div>
+            <div class="pci-ctrl-field" id="gasTempField">
+              <label for="gasTempInput" class="pci-label">T mín. (°C):</label>
+              <input type="number" id="gasTempInput" value="20" min="-20" max="60" step="1" class="pci-num-input" style="width:40px;">
+            </div>
+          </div>
+          <div class="pci-output-box">
+            <div class="pci-output-main">
+              <span class="pci-output-val" id="gasQtyResult">—</span>
+              <span class="pci-output-unit" id="gasQtyUnit">kg</span>
+            </div>
+            <span class="pci-output-sub" id="gasVolumeSub"></span>
+          </div>
+          <span class="pci-output-detail" id="gasDetail"></span>
+          <div class="pci-compliance-tag" id="gasSafetyTag"></div>
+        </div>
+        <div class="compact-card-footer">
+          <span class="compact-safe-note" id="gasNote">C típica clase A · confirmar con fabricante</span>
+        </div>
+      </div>
+
+      <!-- Widget 14: Señalización y alumbrado de emergencia (CTE DB-SI 4 · DB-SU 4) -->
+      <div class="compact-widget-card" id="widgetCardSignage" data-widget-key="signage" draggable="true">
+        <div class="widget-header">
+          <span class="widget-drag-handle" title="Arrastra para reordenar este widget en cualquier dirección">⠿</span>
+          <span class="widget-title-static">
+            <span style="color:#09E36F;">🚪</span> Señalización
+          </span>
+          <div class="widget-header-actions">
+            <span class="badge-pill-formula">CTE</span>
+            <button class="widget-hide-btn" data-widget-key="signage" title="Ocultar widget">✕</button>
+          </div>
+        </div>
+        <div class="compact-card-body pci-card-body">
+          <div class="pci-seg" role="tablist" aria-label="Cálculo">
+            <button type="button" class="pci-seg-btn active" data-sign-mode="sign" role="tab" aria-selected="true">Señales</button>
+            <button type="button" class="pci-seg-btn" data-sign-mode="light" role="tab" aria-selected="false">Alumbrado emerg.</button>
+          </div>
+          <div class="pci-ctrl-group" id="signDistanceRow">
+            <label for="signDistanceInput" class="pci-label">Distancia de observación (m):</label>
+            <input type="number" id="signDistanceInput" value="15" min="1" max="100" step="1" class="pci-num-input" style="width:44px;">
+          </div>
+          <select id="lightZoneSelect" class="pci-select pci-select-full" aria-label="Zona" hidden>
+            <option value="route" selected>Recorrido de evacuación (≤ 2 m) · eje</option>
+            <option value="band">Recorrido · banda central</option>
+            <option value="antipanic">Zona antipánico (UNE-EN 1838)</option>
+            <option value="equipment">Equipos PCI y cuadros eléctricos</option>
+            <option value="highrisk">Tareas de alto riesgo</option>
+          </select>
+          <div class="pci-output-box">
+            <div class="pci-output-main">
+              <span class="pci-output-val" id="signResult">—</span>
+              <span class="pci-output-unit" id="signResultUnit"></span>
+            </div>
+          </div>
+          <div class="pci-conv-results" id="signDetails"></div>
+        </div>
+        <div class="compact-card-footer">
+          <span class="compact-safe-note" id="signNote"></span>
+        </div>
+      </div>
+
+      <!-- Widget 15: Clases de fuego y agentes extintores (UNE-EN 2 · RIPCI) -->
+      <div class="compact-widget-card" id="widgetCardFireClass" data-widget-key="fireClass" draggable="true">
+        <div class="widget-header">
+          <span class="widget-drag-handle" title="Arrastra para reordenar este widget en cualquier dirección">⠿</span>
+          <span class="widget-title-static">
+            <span style="color:#F97316;">🔥</span> Clases de fuego
+          </span>
+          <div class="widget-header-actions">
+            <span class="badge-pill-formula">UNE-EN 2</span>
+            <button class="widget-hide-btn" data-widget-key="fireClass" title="Ocultar widget">✕</button>
+          </div>
+        </div>
+        <div class="compact-card-body pci-card-body">
+          <div class="fire-class-row" id="fireClassButtons" role="radiogroup" aria-label="Clase de fuego"></div>
+          <span class="fire-class-desc" id="fireClassDesc"></span>
+          <div class="fire-agents" id="fireClassAgents"></div>
+          <span class="pci-output-detail" id="fireClassNote"></span>
+        </div>
+        <div class="compact-card-footer">
+          <span class="compact-safe-note">xxx muy adecuado · xx adecuado · x aceptable</span>
+        </div>
+      </div>
+
       <!-- Botón para Añadir / Gestionar Widgets en Dock -->
       <button class="dock-manage-widgets-btn" id="dockManageWidgetsBtn" title="Añadir o gestionar widgets">
         <span class="dock-plus-icon">+</span>
@@ -796,6 +1105,13 @@
     </section>
 
   </main>
+
+  <!-- Frase del día: solo texto y autor, abajo a la derecha (clic = otra frase) -->
+  <figure class="quote-corner" id="widgetCardQuote" data-widget-key="quote" title="Rueda del ratón o clic para ver otra frase" aria-live="polite">
+    <button type="button" class="quote-hide-btn" id="quoteHideBtn" title="Ocultar la frase (se reactiva en Ajustes)" aria-label="Ocultar la frase">✕</button>
+    <blockquote class="quote-text" id="quoteText"></blockquote>
+    <figcaption class="quote-author" id="quoteAuthor"></figcaption>
+  </figure>
 
   <!-- ===================================================================== -->
   <!-- MENÚ CONTEXTUAL DE MARCADOR (Fiel a la Imagen 3)                      -->
@@ -1100,7 +1416,7 @@
         </div>
         <div class="setting-ctrl">
           <label class="toggle-switch">
-            <input type="checkbox" id="toggleWidgetTasks" checked>
+            <input type="checkbox" id="toggleWidgetTasks">
             <span class="slider"></span>
           </label>
         </div>
@@ -1145,10 +1461,232 @@
         </div>
       </div>
 
+      <div class="setting-item">
+        <div class="setting-info">
+          <span class="setting-label">Bulbo de Rociador</span>
+          <span class="setting-desc">Clasificación por color y temperatura (EN 12259-1)</span>
+        </div>
+        <div class="setting-ctrl">
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggleWidgetBulb" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="setting-item">
+        <div class="setting-info">
+          <span class="setting-label">Pérdida de Carga</span>
+          <span class="setting-desc">Hazen-Williams en tubería (EN 12845)</span>
+        </div>
+        <div class="setting-ctrl">
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggleWidgetFriction" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="setting-item">
+        <div class="setting-info">
+          <span class="setting-label">Diseño de Rociadores</span>
+          <span class="setting-desc">Caudal y reserva por clase de riesgo (EN 12845)</span>
+        </div>
+        <div class="setting-ctrl">
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggleWidgetSprinklerDesign" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="setting-item">
+        <div class="setting-info">
+          <span class="setting-label">Bomba PCI</span>
+          <span class="setting-desc">Puntos de curva y motor (UNE 23500 / NFPA 20)</span>
+        </div>
+        <div class="setting-ctrl">
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggleWidgetPump" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="setting-item">
+        <div class="setting-info">
+          <span class="setting-label">Detección</span>
+          <span class="setting-desc">Número de detectores (UNE 23007-14)</span>
+        </div>
+        <div class="setting-ctrl">
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggleWidgetDetection" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="setting-item">
+        <div class="setting-info">
+          <span class="setting-label">Agente Gaseoso</span>
+          <span class="setting-desc">FM-200, Novec 1230, Inergen y CO2</span>
+        </div>
+        <div class="setting-ctrl">
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggleWidgetGas" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="setting-item">
+        <div class="setting-info">
+          <span class="setting-label">Señalización y Alumbrado</span>
+          <span class="setting-desc">Tamaño de señales y lux de emergencia (CTE)</span>
+        </div>
+        <div class="setting-ctrl">
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggleWidgetSignage" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="setting-item">
+        <div class="setting-info">
+          <span class="setting-label">Clases de Fuego</span>
+          <span class="setting-desc">Agentes extintores adecuados (UNE-EN 2 / RIPCI)</span>
+        </div>
+        <div class="setting-ctrl">
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggleWidgetFireClass" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="setting-item">
+        <div class="setting-info">
+          <span class="setting-label">Velocidad en tubería</span>
+          <span class="setting-desc">Velocidad del agua por norma, DN y schedule; busca el DN para una v máx. (UNE 23500)</span>
+        </div>
+        <div class="setting-ctrl">
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggleWidgetPipeVelocity" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="setting-item">
+        <div class="setting-info">
+          <span class="setting-label">Cottés Informa</span>
+          <span class="setting-desc">Noticias de SharePoint y LinkedIn (los avisos importantes se muestran siempre)</span>
+        </div>
+        <div class="setting-ctrl">
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggleWidgetAnnouncements" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="setting-item">
+        <div class="setting-info">
+          <span class="setting-label">Frase del día</span>
+          <span class="setting-desc">Una frase célebre distinta cada día para inspirar al equipo</span>
+        </div>
+        <div class="setting-ctrl">
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggleWidgetQuote" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
       <div style="margin-top: 12px; margin-bottom: 6px;">
         <button class="btn-restore-widgets" id="btnRestoreAllWidgets">
           <span>✓ Mostrar todos los widgets del dock</span>
         </button>
+      </div>
+
+      <div class="setting-divider"></div>
+
+      <!-- 3.B SECCIONES DE HERRAMIENTAS (tools-launcher.js) -->
+      <div class="setting-group-heading">SECCIONES DE HERRAMIENTAS</div>
+      <span class="setting-desc">Activa, renombra o cambia la carpeta de SharePoint de cada sección. Tus cambios en las herramientas («✎ Editar») solo se guardan en este navegador.</span>
+      <div class="hub-settings" id="cottesHubSettings"></div>
+
+      <div class="setting-divider"></div>
+
+      <!-- 3.B2 SITIO DE LOS ANUNCIOS (announcements.js) -->
+      <div class="setting-group-heading">COTTÉS INFORMA</div>
+      <span class="setting-desc">Sitio de SharePoint del que se leen las noticias publicadas y el archivo de avisos anuncios.json. Vacío = sitio por defecto.</span>
+      <div class="hub-setting-form">
+        <label class="hub-setting-field">Sitio de SharePoint (URL)
+          <input id="anncSiteInput" maxlength="400" autocomplete="off">
+        </label>
+        <p class="hub-setting-msg" id="anncSiteMsg" hidden></p>
+        <div class="hub-setting-btns">
+          <button type="button" class="btn-secondary-action" id="anncSiteSaveBtn">Guardar sitio</button>
+        </div>
+      </div>
+
+      <div class="setting-divider"></div>
+
+      <!-- 3.B3 AVISOS AEMET Y NOTIFICACIONES (alerts.js · background.js) -->
+      <div class="setting-group-heading">AVISOS Y NOTIFICACIONES</div>
+      <span class="setting-desc">Los avisos de AEMET de tus zonas y los anuncios importantes salen siempre en la pestaña. Aquí eliges además qué te llega como notificación de Windows (aunque no tengas ninguna pestaña abierta).</span>
+      <div class="hub-setting-form">
+        <label class="hub-setting-field">Zonas AEMET (separadas por comas; vacío = toda España)
+          <input id="alertZonesInput" maxlength="200" autocomplete="off" placeholder="Valencia, Castellón">
+        </label>
+        <label class="hub-setting-field">Notificar avisos de AEMET desde
+          <select id="alertMinLevelSelect" class="pci-select">
+            <option value="1">Amarillo</option>
+            <option value="2">Naranja</option>
+            <option value="3">Rojo</option>
+          </select>
+        </label>
+      </div>
+      <div class="setting-item">
+        <div class="setting-info">
+          <span class="setting-label">Notificar avisos de AEMET</span>
+        </div>
+        <div class="setting-ctrl">
+          <label class="toggle-switch">
+            <input type="checkbox" id="alertNotifyAemetToggle" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+      <div class="setting-item">
+        <div class="setting-info">
+          <span class="setting-label">Notificar anuncios y noticias</span>
+          <span class="setting-desc">Avisos de anuncios.json, noticias de SharePoint y publicaciones de LinkedIn</span>
+        </div>
+        <div class="setting-ctrl">
+          <label class="toggle-switch">
+            <input type="checkbox" id="alertNotifyAnncToggle" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+      <div class="hub-setting-btns">
+        <button type="button" class="btn-secondary-action" id="alertSettingsSaveBtn">Guardar</button>
+        <button type="button" class="btn-secondary-action" id="alertTestBtn">🔔 Probar notificación</button>
+      </div>
+      <span class="setting-desc alert-status" id="alertStatusText"></span>
+
+      <div class="setting-divider"></div>
+
+      <!-- 3.C COPIA DE SEGURIDAD DE LA CONFIGURACIÓN -->
+      <div class="setting-group-heading">COPIA DE SEGURIDAD</div>
+      <span class="setting-desc">Guarda en un archivo tus widgets, accesos directos, secciones y herramientas propias para pasarlos a otro equipo o a un compañero.</span>
+      <div class="setting-action-block backup-actions">
+        <button type="button" class="btn-secondary-action" id="exportConfigBtn">⭳ Exportar configuración</button>
+        <button type="button" class="btn-secondary-action" id="importConfigBtn">⭱ Importar configuración</button>
+        <input type="file" id="importConfigFile" accept=".json,application/json" hidden>
       </div>
 
       <div class="setting-divider"></div>
@@ -1174,8 +1712,9 @@
       <div class="version-info-box">
         <div class="version-row">
           <span class="version-title">Attlon Workspace</span>
-          <span class="version-badge" id="extensionVersionBadge">v1.2.0</span>
+          <span class="version-badge" id="extensionVersionBadge">v1.7.0</span>
         </div>
+        <button type="button" class="btn-secondary-action release-notes-btn" id="showReleaseNotesBtn">Ver novedades de esta versión</button>
       </div>
 
     </div>
@@ -1188,6 +1727,12 @@
     <span id="toastMessage"></span>
   </div>
 
+  <script src="config.js"></script>
+  <script src="tools-launcher.js"></script>
+  <script src="alerts-core.js"></script>
+  <script src="announcements.js"></script>
+  <script src="alerts.js"></script>
+  <script src="pipe-catalog.js"></script>
   <script src="newtab.js"></script>
 </body>
 </html>

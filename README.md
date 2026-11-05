@@ -47,7 +47,11 @@ attlon-browser-theme/
 │   ├── newtab/                         # Interfaz del Espacio de Trabajo Dinámico
 │   │   ├── newtab.html                 # Estructura del dashboard y tarjetas de acceso
 │   │   ├── newtab.css                  # Estilos glassmorphism y bordes transparentes azulados
-│   │   └── newtab.js                   # Reloj en vivo, control de vídeo y sincronización de marcadores
+│   │   ├── newtab.js                   # Reloj en vivo, control de vídeo y sincronización de marcadores
+│   │   ├── config.js                   # TOOLS_BASE_URL: carpeta de SharePoint con las herramientas Cottés
+│   │   ├── tools-launcher.js           # Lanzador de herramientas de cálculo (lee tools.json de SharePoint)
+│   │   ├── tool.html / tool.js         # Abre una herramienta: descarga su HTML de SharePoint
+│   │   └── tool-sandbox.html / .js     # Página sandbox donde se ejecuta el HTML de la herramienta
 │   └── assets/
 │       ├── logo/                       # Logotipos SVG y PNG (variantes oscura, clara y símbolo)
 │       ├── backgrounds/                # Texturas del marco, barra de herramientas y fondo estático
@@ -204,6 +208,18 @@ Al ejecutarlo con permisos de administrador en cualquier máquina con Windows:
 
 ### Método 3: Forzar Instalación de la Extensión vía `ExtensionInstallForcelist`
 Tanto para Chrome como para Edge, publica el paquete `attlon-dynamic-newtab-chrome.zip` en la Chrome Web Store o Microsoft Edge Add-ons como extensión privada y añade el ID de la extensión a la directiva `ExtensionInstallForcelist`.
+
+### Herramientas de cálculo Cottés (lanzador)
+
+El dock de widgets de la nueva pestaña incluye el widget **Herramientas Cottés** (se puede ocultar, reordenar y reactivar desde Ajustes como el resto). Las herramientas **no** están dentro de la extensión: son archivos HTML en una carpeta de SharePoint (ver `../cottes-tools-sharepoint/LEEME.md`). La extensión lee el catálogo `tools.json` de esa carpeta con la sesión de Microsoft 365 del usuario.
+
+Como SharePoint Online descarga los `.html` en vez de mostrarlos, cada herramienta se abre en `newtab/tool.html?id=<id>`: la extensión descarga el HTML y lo ejecuta en la página sandbox `newtab/tool-sandbox.html` (scripts en línea y CDN permitidos por `content_security_policy.sandbox`; sin acceso a las APIs de la extensión).
+
+- **Configuración (una sola vez):** pon la URL de la carpeta de SharePoint en `src/newtab/config.js` → `TOOLS_BASE_URL` y recompila (`npm run build`).
+- **Añadir herramientas:** subir el HTML a la carpeta de SharePoint y añadir su entrada en `tools.json`. No requiere publicar una versión nueva de la extensión.
+- **Sin sesión:** se muestra el botón «Iniciar sesión», que abre la carpeta de SharePoint en una pestaña nueva.
+- **Sin conexión:** se muestran la última lista y la última versión de cada herramienta guardadas en `chrome.storage.local`.
+- **Permisos:** `storage`, `unlimitedStorage` (HTML de las herramientas en caché) y `host_permissions` `https://*.sharepoint.com/*`. Se puede restringir a `https://<tenant>.sharepoint.com/*`.
 
 ---
 

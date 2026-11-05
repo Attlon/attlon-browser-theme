@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Attlon Workspace · Guía para empleados</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo/attlon-simbolo.svg">
+  <base target="_blank">
+  <style>
+    :root {
+      --navy: #00132B;
+      --navy-2: #041B3B;
+      --green: #09E36F;
+      --green-dark: #04A651;
+      --blue: #00A4EF;
+      --gold: #D9A520;
+      --text: #1B2A3D;
+      --muted: #5D7289;
+      --line: #E3E9F0;
+      --bg: #FFFFFF;
+      --bg-soft: #F5F8FB;
+      --radius: 12px;
+      --font: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { font-family: var(--font); color: var(--text); background: var(--bg); line-height: 1.55; font-size: 15px; }
+    a { color: var(--blue); }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+
+    /* Hero */
+    .hero { background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 70%, #06305F 100%); color: #fff; padding: 36px 0 32px; border-radius: 0 0 var(--radius) var(--radius); }
+    .hero-logo { display: block; height: 44px; width: auto; margin-bottom: 18px; }
+    .hero-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .badge { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .3px; padding: 3px 10px; border-radius: 999px; background: rgba(9,227,111,.15); color: var(--green); border: 1px solid rgba(9,227,111,.4); }
+    .hero h1 { font-size: 30px; line-height: 1.2; font-weight: 800; margin-bottom: 10px; }
+    .hero h1 span { color: var(--green); }
+    .hero p { color: #C9D6E5; max-width: 680px; font-size: 16px; }
+    .cta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 8px; font-weight: 600; font-size: 14px; text-decoration: none; border: 1px solid transparent; transition: transform .15s ease, box-shadow .15s ease; }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(0,0,0,.18); }
+    .btn-green { background: var(--green); color: var(--navy); }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,.35); }
+    .btn-line { background: #fff; color: var(--navy); border-color: var(--line); }
+
+    /* Sections */
+    section { padding: 32px 0 8px; }
+    .tag { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: var(--green-dark); }
+    h2 { font-size: 22px; font-weight: 800; color: var(--navy); margin: 4px 0 14px; }
+    .lead { color: var(--muted); margin-bottom: 18px; max-width: 720px; }
+
+    /* Steps */
+    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; counter-reset: s; }
+    .step { background: var(--bg-soft); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; position: relative; counter-increment: s; }
+    .step::before { content: counter(s); position: absolute; top: 14px; right: 16px; font-size: 30px; font-weight: 900; color: #DCE4EE; line-height: 1; }
+    .step h3 { font-size: 16px; color: var(--navy); margin-bottom: 6px; padding-right: 30px; }
+    .step p { color: var(--muted); font-size: 14px; }
+
+    /* Feature cards */
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+    .card { border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; background: #fff; }
+    .card .ico { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; background: rgba(9,227,111,.1); margin-bottom: 10px; }
+    .card .ico.b { background: rgba(0,164,239,.1); }
+    .card .ico.g { background: rgba(217,165,32,.12); }
+    .card h3 { font-size: 16px; color: var(--navy); margin-bottom: 6px; }
+    .card p, .card li { color: var(--muted); font-size: 14px; }
+    .card ul { margin: 8px 0 0 18px; }
+
+    /* Visibility options */
+    .vis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 14px; }
+    .vis div { background: var(--bg-soft); border-radius: 10px; padding: 12px 14px; font-size: 14px; border-left: 3px solid var(--green); }
+    .vis div:nth-child(2) { border-left-color: var(--blue); }
+    .vis div:nth-child(3) { border-left-color: var(--gold); }
+    .vis div:nth-child(4) { border-left-color: #A0AEC0; }
+    .vis strong { display: block; color: var(--navy); }
+    .vis span { color: var(--muted); font-size: 13px; }
+
+    /* Callout */
+    .callout { display: flex; gap: 14px; align-items: flex-start; background: #EFFCF5; border: 1px solid #BDF2D5; border-radius: var(--radius); padding: 16px 18px; margin-top: 16px; }
+    .callout .ico { font-size: 22px; line-height: 1; }
+    .callout p { font-size: 14px; color: #24543B; }
+
+    /* FAQ */
+    details { border: 1px solid var(--line); border-radius: 10px; padding: 0 16px; margin-bottom: 10px; background: #fff; }
+    summary { cursor: pointer; font-weight: 600; color: var(--navy); padding: 13px 0; list-style: none; position: relative; padding-right: 26px; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; position: absolute; right: 0; top: 10px; font-size: 20px; color: var(--green-dark); }
+    details[open] summary::after { content: "–"; }
+    details p { color: var(--muted); font-size: 14px; padding-bottom: 14px; }
+
+    /* Timeline */
+    .tl { list-style: none; border-left: 2px solid #CFEFDD; margin-left: 6px; }
+    .tl li { position: relative; padding: 0 0 16px 20px; }
+    .tl li::before { content: ""; position: absolute; left: -7px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid var(--green); }
+    .tl li:first-child::before { background: var(--green); }
+    .tl strong { color: var(--navy); }
+    .tl p { color: var(--muted); font-size: 14px; }
+
+    footer { margin-top: 28px; padding: 18px 0 26px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+    @media (max-width: 560px) {
+      .hero h1 { font-size: 24px; }
+      .grid, .steps { grid-template-columns: 1fr; }
+      .btn { flex: 1 1 100%; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="hero">
+    <div class="wrap">
+      <img src="assets/logo/attlon-logo-negativo.svg" alt="Attlon" class="hero-logo">
+      <div class="hero-top">
+        <span class="badge">Versión 1.14.0</span>
+        <span class="badge" style="background:rgba(0,164,239,.15);color:#7FD3FA;border-color:rgba(0,164,239,.4)">Chrome · Edge · Safari</span>
+      </div>
+      <h1>Attlon Workspace: la vida de la empresa en <span>cada nueva pestaña</span></h1>
+      <p>Cumpleaños, aniversarios en la empresa, festividades y bienvenida a los nuevos compañeros; noticias y avisos de tu sede; avisos de AEMET y calculadoras de PCI. Cada vez que abres el navegador.</p>
+      <div class="cta">
+        <a class="btn btn-blue" href="https://microsoftedge.microsoft.com/addons/detail/attlon-workspace-dynami/foahdihogkphdjphnjpbibajjohmleac">Instalar en Microsoft Edge</a>
+        <a class="btn btn-green" href="https://chromewebstore.google.com/detail/nfpgbkhomcijkflodpkbehgpghppenfi">Instalar en Google Chrome</a>
+        <a class="btn btn-ghost" href="#faq" target="_self">Preguntas frecuentes</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <!-- Primeros pasos -->
+    <section id="empezar">
+      <div class="tag">Primeros pasos</div>
+      <h2>Empieza en 3 minutos</h2>
+      <div class="steps">
+        <div class="step">
+          <h3>Instala la extensión</h3>
+          <p>Pulsa el botón de tu navegador (Edge o Chrome) y elige «Añadir». En Mac con Safari, pídesela al administrador.</p>
+        </div>
+        <div class="step">
+          <h3>Abre una pestaña nueva</h3>
+          <p>Si el navegador pregunta si quieres mantener el cambio de nueva pestaña, elige <strong>Mantener</strong>.</p>
+        </div>
+        <div class="step">
+          <h3>Elige tu sede y departamento</h3>
+          <p>En <strong>Ajustes → Mi sede y departamento</strong>. Así verás los anuncios y celebraciones que te corresponden.</p>
+        </div>
+        <div class="step">
+          <h3>Rellena el formulario de celebraciones</h3>
+          <p>Responde al formulario <strong>«Birthday Calendar»</strong> con tu cumpleaños y tu fecha de incorporación para que tus compañeros puedan felicitarte. Es opcional.</p>
+          <p id="form-link-wrap" style="margin-top:10px;display:none"><a class="btn btn-line" id="form-link" href="#">Abrir formulario →</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Qué incluye -->
+    <section id="funciones">
+      <div class="tag">Qué incluye</div>
+      <h2>Celebraciones, avisos y herramientas</h2>
+      <div class="grid">
+        <div class="card">
+          <div class="ico">📌</div>
+          <h3>Avisos de la empresa</h3>
+          <p>Comunicados para toda la empresa o solo para tu sede (Madrid, Valencia, Barcelona) o tu departamento, con fecha de inicio y fin.</p>
+        </div>
+        <div class="card">
+          <div class="ico b">🎂</div>
+          <h3>Cumpleaños</h3>
+          <p>Círculos flotantes con la foto de quien cumple años. Ábrelo para ver su tarjeta, con confeti, y felicitarle por Teams con un clic.</p>
+        </div>
+        <div class="card">
+          <div class="ico g">🏅</div>
+          <h3>Aniversarios en la empresa</h3>
+          <p>Los aniversarios de incorporación aparecen con borde dorado y los años que la persona lleva con nosotros.</p>
+        </div>
+        <div class="card">
+          <div class="ico b">👋</div>
+          <h3>Bienvenida a los nuevos</h3>
+          <p>Durante su primera semana, cada nueva incorporación aparece con un círculo azul «Nuevo». Pulsa «Saludar por Teams» para darle la bienvenida.</p>
+        </div>
+        <div class="card">
+          <div class="ico">📐</div>
+          <h3>Conversor técnico</h3>
+          <p>Fuerza (kN y todas sus unidades), momento, carga lineal, carga por soporte, energía y velocidad. Además, divisas en tiempo real y bloc de notas.</p>
+        </div>
+        <div class="card">
+          <div class="ico g">🎆</div>
+          <h3>Festividades</h3>
+          <p>En Navidad, Fallas, Sant Jordi, San Juan, el aniversario de Attlon y otras fechas, el panel se viste con su animación y una felicitación. Puedes apagar las animaciones en Ajustes.</p>
+        </div>
+        <div class="card">
+          <div class="ico b">⛈️</div>
+          <h3>Avisos de AEMET</h3>
+          <p>Avisos amarillos, naranjas y rojos de tus zonas, con recomendaciones y cuenta atrás. Previsión por horas y a 7 días, radar y satélite.</p>
+        </div>
+        <div class="card">
+          <div class="ico">📣</div>
+          <h3>Cottés Informa y notificaciones</h3>
+          <p>Noticias de SharePoint y publicaciones de LinkedIn de Attlon. Te avisa de lo nuevo aunque no tengas la pestaña abierta; tú eliges qué notificar.</p>
+        </div>
+        <div class="card">
+          <div class="ico b">🧯</div>
+          <h3>Calculadoras PCI</h3>
+          <p>Hidráulica, pérdida de carga, velocidad en tubería, rociadores (EN 12845), bombas, detección, agentes gaseosos, cobertura y clases de fuego, señalización y divisas.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tu felicitación -->
+    <section id="visibilidad">
+      <div class="tag">Tu felicitación</div>
+      <h2>Tú decides quién ve tus celebraciones</h2>
+      <p class="lead">En el formulario, la pregunta «Would you like to be included in the birthday list?» te deja elegir entre:</p>
+      <div class="vis">
+        <div><strong>Toda la empresa</strong><span>Te verán en todas las sedes.</span></div>
+        <div><strong>Solo mi departamento</strong><span>Only my department.</span></div>
+        <div><strong>Solo mi sede</strong><span>Only my location.</span></div>
+        <div><strong>No aparecer</strong><span>No saldrás en las felicitaciones.</span></div>
+      </div>
+      <div class="callout">
+        <div class="ico">🔒</div>
+        <p>Nunca se guarda ni se muestra el año de tu nacimiento, solo el día y el mes. Si respondes otra vez al formulario, se actualizan tus datos; no se duplican.</p>
+      </div>
+    </section>
+
+    <!-- Novedades -->
+    <section id="novedades">
+      <div class="tag">Novedades</div>
+      <h2>Últimas versiones</h2>
+      <p class="lead">La extensión se actualiza sola; no tienes que hacer nada.</p>
+      <ul class="tl">
+        <li><strong>1.14.0 · noviembre 2026</strong><p>Los cumpleaños pasan a ser celebraciones: aniversarios, festividades y bienvenida a nuevos compañeros. Eliges quién ve tu felicitación, nuevo logotipo de Attlon, foto personalizada y versión para Safari.</p></li>
+        <li><strong>1.13 · octubre 2026</strong><p>Círculos de cumpleaños con confeti y Teams, aniversarios con borde dorado, conversor técnico ampliado y panel más rápido.</p></li>
+        <li><strong>1.12.0</strong><p>Nuevo logo, Ajustes «Mi sede y departamento», anuncios por sede y departamento y campañas de festividades.</p></li>
+      </ul>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq">
+      <div class="tag">Ayuda</div>
+      <h2>Preguntas frecuentes</h2>
+      <details>
+        <summary>No veo los cumpleaños ni los anuncios de mi sede</summary>
+        <p>Revisa Ajustes → Mi sede y departamento. Si no los tienes indicados, solo verás lo que va dirigido a toda la empresa. Los cambios pueden tardar hasta 10 minutos en aparecer.</p>
+      </details>
+      <details>
+        <summary>¿Cómo quito un círculo de cumpleaños de la pantalla?</summary>
+        <p>Pulsa la ✕ del círculo: se oculta hasta mañana. La bienvenida a una persona nueva, al cerrarla, no vuelve a aparecer esa semana.</p>
+      </details>
+      <details>
+        <summary>Quiero cambiar mis datos o mi foto</summary>
+        <p>Vuelve a responder al formulario «Birthday Calendar» con tus datos nuevos. Si no subes una foto, se usa la de tu perfil de Microsoft 365. Para una foto distinta, escribe al administrador.</p>
+      </details>
+      <details>
+        <summary>¿Puedo quitar las animaciones de las festividades?</summary>
+        <p>Sí: Ajustes → «Animaciones de festividades». La felicitación se sigue viendo, pero sin efectos. También se respetan los ajustes de «reducir movimiento» de tu equipo.</p>
+      </details>
+      <details>
+        <summary>¿Qué datos recoge la extensión?</summary>
+        <p>Ninguno para publicidad ni analítica. Tus ajustes y notas se guardan en tu navegador y los datos de la empresa solo se leen del SharePoint corporativo.</p>
+      </details>
+      <details>
+        <summary>¿Puedo publicar un anuncio?</summary>
+        <p>Los anuncios los publica el administrador. Envíale tu propuesta con el texto, la fecha y a quién va dirigido (toda la empresa, una sede o un departamento).</p>
+      </details>
+      <details>
+        <summary>El navegador ha cambiado mi página de nueva pestaña</summary>
+        <p>Es la extensión. Si prefieres no usarla, puedes desactivarla en la página de extensiones del navegador (edge://extensions o chrome://extensions).</p>
+      </details>
+    </section>
+
+    <footer>
+      <span>Attlon Workspace & Dynamic Dashboard · v1.14.0</span>
+      <span>Dudas o propuestas: <a href="mailto:carlos.lamas@cottesgroup.com">Carlos Lamas</a></span>
+    </footer>
+  </main>
+
+  <script>
+    // Pega aquí el enlace del formulario «Birthday Calendar» (Microsoft Forms) para mostrar el botón.
+    var FORM_URL = '';
+    if (FORM_URL) {
+      document.getElementById('form-link').href = FORM_URL;
+      document.getElementById('form-link-wrap').style.display = 'block';
+    }
+  </script>
+</body>
+</html>
